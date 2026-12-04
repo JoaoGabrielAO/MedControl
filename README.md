@@ -13,6 +13,17 @@
 
 ---
 
+## 🎓 Entrega acadêmica — Integração DevOps (Menção 2)
+
+| Documento | Conteúdo |
+|---|---|
+| 📄 [Trabalho escrito](docs/TRABALHO_ESCRITO.md) | Fundamentação, desenvolvimento, resultados, simulação de incidente e DevSecOps |
+| 🎤 [Roteiro do seminário](docs/ROTEIRO_SEMINARIO.md) | Falas por slide, demonstração ao vivo e banco de perguntas e respostas |
+| 🔭 [Documentação técnica de observabilidade](docs/OBSERVABILIDADE.md) | Arquitetura, métricas, logs, traces, SLI/SLO, alertas e como executar |
+| 🖼️ [Capturas de tela](docs/img/) | Evidências da stack em execução |
+
+---
+
 ## 📋 Índice
 
 - [O Problema](#-o-problema)
@@ -25,6 +36,7 @@
 - [Como Executar](#-como-executar)
 - [Testes Automatizados](#-testes-automatizados)
 - [Linting Estático](#-linting-estático)
+- [Entrega acadêmica](#-entrega-acadêmica--integração-devops-menção-2)
 - [Observabilidade e Telemetria](#-observabilidade-e-telemetria)
 - [CI/CD — GitHub Actions](#-cicd--github-actions)
 - [Versionamento](#-versionamento)
@@ -137,7 +149,10 @@ medcontrol/
 │
 ├── observabilidade/         # Prometheus, alertas, Grafana e Filebeat
 ├── docs/
-│   └── OBSERVABILIDADE.md   # Arquitetura, SLI/SLO, alertas e simulação de incidente
+│   ├── OBSERVABILIDADE.md   # Arquitetura, SLI/SLO, alertas e simulação de incidente
+│   ├── TRABALHO_ESCRITO.md  # Trabalho escrito da Menção 2
+│   ├── ROTEIRO_SEMINARIO.md # Roteiro e perguntas do seminário
+│   └── img/                 # Capturas de tela
 │
 ├── app.py                   # Interface web (Streamlit)
 ├── iniciar.py               # Entrada de produção (sobe /metrics + Streamlit)
