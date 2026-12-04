@@ -1,0 +1,107 @@
+# ─────────────────────────────────────────────────────────────────────
+#  MedControl + stack de observabilidade
+#
+#  Subir app + métricas + traces:   docker compose up -d --build
+#  Incluir também logs no ELK:      docker compose --profile elk up -d --build
+#
+#  MedControl ......... http://localhost:8501
+#  Métricas (raw) ..... http://localhost:8000/metrics
+#  Prometheus ......... http://localhost:9090
+#  Grafana ............ http://localhost:3000   (admin / senha do .env)
+#  Jaeger (traces) .... http://localhost:16686
+#  Kibana (logs) ...... http://localhost:5601   (somente com --profile elk)
+# ─────────────────────────────────────────────────────────────────────
+
+services:
+  medcontrol:
+    build: .
+    container_name: medcontrol
+    ports:
+      - "8501:8501"
+      - "8000:8000"
+    environment:
+      MEDCONTROL_LOG_LEVEL: INFO
+      MEDCONTROL_LOG_FILE: /app/logs/medcontrol.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: medcontrol
+    volumes:
+      - medcontrol-data:/app/data
+      - medcontrol-logs:/app/logs
+    depends_on:
+      - jaeger
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observabilidade/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observabilidade/prometheus/alertas.yml:/etc/prometheus/alertas.yml:ro
+    depends_on:
+      - medcontrol
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Defina GRAFANA_ADMIN_PASSWORD no arquivo .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observabilidade/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilidade/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/jaeger:latest
+    container_name: jaeger
+    ports:
+      - "16686:16686"   # interface web
+      - "4318:4318"     # recebe traces via OTLP/HTTP
+    restart: unless-stopped
+
+  # ── Elastic Stack (opcional, mais pesado: ~2 GB de RAM) ──────────────
+  elasticsearch:
+    profiles: ["elk"]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"   # apenas para ambiente acadêmico/local
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+
+  kibana:
+    profiles: ["elk"]
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    container_name: kibana
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+
+  filebeat:
+    profiles: ["elk"]
+    image: docker.elastic.co/beats/filebeat:8.15.3
+    container_name: filebeat
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    volumes:
+      - ./observabilidade/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - medcontrol-logs:/logs:ro
+    depends_on:
+      - elasticsearch
+
+volumes:
+  medcontrol-data:
+  medcontrol-logs:

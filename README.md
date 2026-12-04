@@ -25,6 +25,7 @@
 - [Como Executar](#-como-executar)
 - [Testes Automatizados](#-testes-automatizados)
 - [Linting Estático](#-linting-estático)
+- [Observabilidade e Telemetria](#-observabilidade-e-telemetria)
 - [CI/CD — GitHub Actions](#-cicd--github-actions)
 - [Versionamento](#-versionamento)
 - [Autor](#-autor)
@@ -42,7 +43,7 @@ Muitos idosos não têm acesso a smartphones ou aplicativos complexos, e os cuid
 
 ## 💡 A Solução
 
-O **MedControl** é uma aplicação de linha de comando (CLI) desenvolvida em Python que permite:
+O **MedControl** é uma aplicação web (Streamlit), com versão de terminal (CLI), desenvolvida em Python que permite:
 
 - Cadastrar medicamentos com nome, dosagem e horários de administração.
 - Listar todos os medicamentos de forma organizada.
@@ -76,6 +77,14 @@ A interface é **deliberadamente simples** — apenas números e texto — para 
 - [x] **Persistência em JSON** — dados salvos automaticamente em `data/medications.json`
 - [x] **Validação de entradas** — campos obrigatórios validados com mensagens claras de erro
 - [x] **IDs únicos** — cada medicamento recebe um identificador incremental e permanente
+- [x] **Lembretes de horário** — status 🔴 atrasado / 🟡 próximo (30 min) / 🟢 em dia para cada remédio
+- [x] **Busca por nome** — filtra a lista de medicamentos (sem diferenciar maiúsculas/minúsculas)
+- [x] **Informativo do remédio** — campos opcionais "para que serve" e "contraindicações"
+- [x] **Busca de farmácia por CEP** — integração com a API pública ViaCEP
+- [x] **Interface web** — feita com Streamlit, com deploy online
+- [x] **Docker** — a aplicação pode ser executada em container (sem root, com health check)
+- [x] **Observabilidade** — métricas Prometheus, logs JSON e traces OpenTelemetry, com painel Grafana e alertas
+- [x] **DevSecOps** — análise de segurança (bandit), auditoria de dependências (pip-audit) e Dependabot
 
 ---
 
@@ -84,13 +93,19 @@ A interface é **deliberadamente simples** — apenas números e texto — para 
 | Tecnologia | Versão | Finalidade |
 |---|---|---|
 | **Python** | 3.10+ | Linguagem principal |
+| **Streamlit** | — | Interface web |
+| **requests** | — | Consumo da API ViaCEP |
+| **Docker / Compose** | — | Execução em container e stack de observabilidade |
+| **Prometheus + Grafana** | — | Métricas, painéis e alertas |
+| **OpenTelemetry + Jaeger** | — | Traces distribuídos |
+| **Elastic Stack (ELK)** | 8.15 | Busca e análise de logs (opcional) |
+| **bandit / pip-audit** | — | Segurança no pipeline (DevSecOps) |
 | **pytest** | 8.2.2 | Framework de testes automatizados |
 | **pytest-cov** | 5.0.0 | Relatório de cobertura de testes |
 | **flake8** | 7.1.0 | Linting e análise estática de código |
 | **GitHub Actions** | — | Integração contínua (CI) |
 | **JSON** | (stdlib) | Formato de persistência de dados |
 
-> O projeto utiliza **apenas a biblioteca padrão do Python** em runtime — sem dependências externas pesadas.
 
 ---
 
@@ -107,12 +122,27 @@ medcontrol/
 │   ├── __init__.py
 │   ├── main.py              
 │   ├── cli.py              
-│   ├── models.py            
-│   └── storage.py           
+│   ├── models.py            # Modelo Medication
+│   ├── reminders.py         # Lembretes (atrasado/próximo/em dia)
+│   ├── cep.py               # Consulta ViaCEP (instrumentada)
+│   ├── telemetry.py         # Métricas, logs JSON e traces
+│   └── storage.py           # Persistência em JSON
 │
 ├── tests/
 │   ├── __init__.py
-│   └── test_medcontrol.py   
+│   ├── test_medcontrol.py
+│   ├── test_reminders.py
+│   ├── test_cep.py
+│   └── test_telemetry.py
+│
+├── observabilidade/         # Prometheus, alertas, Grafana e Filebeat
+├── docs/
+│   └── OBSERVABILIDADE.md   # Arquitetura, SLI/SLO, alertas e simulação de incidente
+│
+├── app.py                   # Interface web (Streamlit)
+├── iniciar.py               # Entrada de produção (sobe /metrics + Streamlit)
+├── Dockerfile
+├── docker-compose.yml       # App + Prometheus + Grafana + Jaeger (+ ELK)
 │
 ├── data/                    
 │   └── medications.json
@@ -137,8 +167,8 @@ medcontrol/
 
 ```bash
 # 1. Clone o repositório
-git clone https://github.com/JoaoGabrielAO/medcontrol.git
-cd medcontrol
+git clone https://github.com/JoaoGabrielAO/MedControl.git
+cd MedControl
 
 # 2. Crie e ative o ambiente virtual
 python -m venv .venv
@@ -157,7 +187,29 @@ pip install -r requirements.txt
 
 ## ▶️ Como Executar
 
-Com o ambiente virtual ativado, a partir da **raiz do projeto**:
+### Interface web (recomendado)
+
+```bash
+streamlit run app.py
+```
+
+Acesse `http://localhost:8501`. Também é possível usar a versão online (link no topo).
+
+### Com Docker + stack de observabilidade
+
+```bash
+cp .env.example .env               # defina a senha do Grafana
+docker compose up -d --build
+```
+
+| Serviço | URL |
+|---|---|
+| MedControl | http://localhost:8501 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+| Jaeger | http://localhost:16686 |
+
+### Versão de terminal (CLI)
 
 ```bash
 python -m src.main
@@ -188,13 +240,17 @@ Você verá o menu interativo:
 
 ## 🧪 Testes Automatizados
 
-O projeto possui **24 testes** organizados em três categorias:
+O projeto possui **62 testes** organizados nas categorias abaixo:
 
 | Categoria | Descrição | Exemplo |
 |---|---|---|
 | **Caminho Feliz** | Fluxos normais e esperados | Adicionar, listar, remover medicamentos |
 | **Entrada Inválida** | Dados incorretos devem ser rejeitados | Nome vazio, dosagem vazia, lista de horários vazia |
 | **Casos Limite** | Situações de borda | Storage vazio, 50 medicamentos, reutilização de ID |
+| **Lembretes** | Cálculo do status de horário | Atrasado, próximo, em dia, horário inválido |
+| **Informativo** | Campos opcionais do remédio | Salvar e recarregar "para que serve" |
+| **CEP (ViaCEP)** | API externa simulada (mock) | Sucesso, CEP inexistente, erro 500, timeout |
+| **Telemetria** | Métricas, logs e traces | Contadores, `trace_id` nos logs, logs sem dados de saúde |
 
 ### Executar todos os testes
 
@@ -214,7 +270,7 @@ pytest tests/ --cov=src --cov-report=term-missing -v
 tests/test_medcontrol.py::TestCaminhoFeliz::test_adicionar_medicamento_retorna_objeto_correto PASSED
 tests/test_medcontrol.py::TestCaminhoFeliz::test_listar_todos_retorna_lista_com_medicamentos  PASSED
 ...
-========================= 24 passed in 0.42s ============================
+========================= 62 passed in 0.42s ============================
 ```
 
 ---
@@ -236,15 +292,33 @@ Configuração em `.flake8`:
 
 ---
 
+## 🔭 Observabilidade e Telemetria
+
+O MedControl emite os **três sinais clássicos** de observabilidade:
+
+- **Métricas** (Prometheus): tráfego, erros, latência p95, medicamentos atrasados e saúde da API ViaCEP, em `http://localhost:8000/metrics`
+- **Logs estruturados** (JSON): com `trace_id` para correlação e **sem dados de saúde** (LGPD)
+- **Traces** (OpenTelemetry → Jaeger): um span por operação
+
+Inclui um painel Grafana com os **4 sinais dourados**, 5 regras de alerta, SLI/SLO definidos e
+um roteiro de **simulação de incidente**.
+
+📄 Documentação completa: **[docs/OBSERVABILIDADE.md](docs/OBSERVABILIDADE.md)**
+
+---
+
 ## ⚙️ CI/CD — GitHub Actions
 
-O pipeline de CI é definido em `.github/workflows/ci.yml` e é acionado automaticamente a cada `push` ou `pull_request` para as branches `main` e `develop`.
+O pipeline de CI é definido em `.github/workflows/ci.yml` e é acionado automaticamente a cada `push` ou `pull_request` para as branches `main` e `Develop`.
 
 ### Etapas do pipeline
 
 ```
-📥 Checkout  →  🐍 Setup Python  →  📦 Cache pip
-→  ⚙️ Instalar deps  →  🔍 flake8  →  🧪 pytest + cobertura
+🔍 flake8 + 🧪 pytest (Python 3.10, 3.11, 3.12)
+        │
+🔒 Segurança: bandit (SAST) + pip-audit (dependências)
+        │
+🐳 Build da imagem Docker + smoke test (app e /metrics respondem)
 ```
 
 ### Matriz de versões
@@ -252,7 +326,7 @@ O pipeline de CI é definido em `.github/workflows/ci.yml` e é acionado automat
 O pipeline testa nas versões **Python 3.10, 3.11 e 3.12** simultaneamente.
 
 Para verificar o status da última execução, acesse:
-**`https://github.com/SEU_USUARIO/medcontrol/actions`**
+**`https://github.com/JoaoGabrielAO/MedControl/actions`**
 
 ---
 
@@ -281,7 +355,7 @@ Desenvolvido como projeto acadêmico de programação, aplicando boas práticas 
 
 ## 🔗 Repositório
 
-> 📌 Link do repositório: **[https://github.com/JoaoGabrielAO/medcontrol](https://github.com/JoaoGabrielAO/medcontrol)**
+> 📌 Link do repositório: **[https://github.com/JoaoGabrielAO/MedControl](https://github.com/JoaoGabrielAO/MedControl)**
 >
 > 
 

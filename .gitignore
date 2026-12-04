@@ -45,3 +45,6 @@ Thumbs.db
 # Variáveis de ambiente
 .env
 .env.*
+
+# Logs gerados pela aplicação
+logs/

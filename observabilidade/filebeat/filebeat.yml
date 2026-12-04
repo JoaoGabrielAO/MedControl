@@ -1,0 +1,19 @@
+# Filebeat lê os logs JSON do MedControl e envia ao Elasticsearch
+filebeat.inputs:
+  - type: filestream
+    id: medcontrol-logs
+    paths:
+      - /logs/*.log
+    parsers:
+      - ndjson:
+          target: ""
+          overwrite_keys: true
+          add_error_key: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  index: "medcontrol-logs-%{+yyyy.MM.dd}"
+
+setup.template.name: "medcontrol-logs"
+setup.template.pattern: "medcontrol-logs-*"
+setup.ilm.enabled: false
