@@ -2,9 +2,9 @@
 
 > Guia para apresentar no dia **11/12/2026**: preparação, o que falar em cada slide, os comandos
 > da demonstração e as respostas para as perguntas que o professor pode fazer.
-> **Lembre:** a nota é individual. Todo mundo do grupo precisa saber explicar **qualquer** slide.
+> **Lembre:** o professor pode perguntar sobre qualquer parte, inclusive o que não está nos slides. Use o banco de perguntas da seção 5.
 
-**Duração prevista:** ~15 min de apresentação + ~4 min de demo + perguntas.
+**Duração prevista:** ~16 min (10 slides + demo) + perguntas.
 
 ---
 
@@ -34,18 +34,17 @@
 
 ---
 
-## 👥 2. Divisão sugerida das falas
+## ⏱️ 2. Tempo de cada parte (apresentação individual)
 
-Ajuste ao tamanho do grupo. Com 4 pessoas:
-
-| Pessoa | Slides | Tema | Tempo |
-|---|---|---|---|
-| **1** | 1 a 5 | Abertura, problema, solução, pipeline e conceitos | ~4 min |
-| **2** | 6 a 10 | Os três sinais, métricas, logs, traces e arquitetura | ~6 min |
-| **3** | 11 a 13 | Painel, SLI/SLO/alertas e simulação de incidente | ~4 min |
-| **4** | 14 a 17 | DevSecOps, cultura, demo ao vivo e conclusão | ~6 min |
-
-Com 2 pessoas: a pessoa 1 faz os slides 1 a 10 e a pessoa 2 faz os slides 11 a 17. Sozinho: siga a ordem.
+| Slides | Tema | Tempo |
+|---|---|---|
+| 1 e 2 | Abertura e contexto | ~2 min |
+| 3 a 5 | Conceitos, os três sinais e as ferramentas | ~5 min |
+| 6 e 7 | SLI/SLO/alertas e simulação de incidente | ~3 min 30 |
+| 8 | DevSecOps | ~1 min 30 |
+| 9 | Demonstração ao vivo | ~4 min |
+| 10 | Conclusão e perguntas | ~30 s |
+| | **Total** | **~16 min** |
 
 ---
 
@@ -55,85 +54,59 @@ Com 2 pessoas: a pessoa 1 faz os slides 1 a 10 e a pessoa 2 faz os slides 11 a 1
 > Não decore palavra por palavra: entenda a **ideia-chave** (em negrito) e fale com suas palavras.
 
 ### Slide 1: Capa (30 s)
-"Nosso projeto é o MedControl, um app para idosos e cuidadores controlarem remédios e horários. Na Menção 1 mostramos Git, CI e Docker. Agora vamos mostrar **como o sistema é observado em produção** e como colocamos **segurança no pipeline**."
+"Meu projeto é o MedControl, um app para idosos e cuidadores controlarem remédios e horários. Na Menção 1 mostrei Git, CI e Docker. Agora vou mostrar **como o sistema é observado em produção** e como coloquei **segurança no pipeline**."
 
-### Slide 2: O problema (1 min)
-- 32 milhões de brasileiros com 60+ (IBGE 2022). Muitos tomam vários remédios ao mesmo tempo (**polifarmácia**).
-- Controle no papel se perde.
-- **Ideia-chave:** num app de saúde, uma falha silenciosa faz alguém perder um remédio. Não basta saber se está no ar: precisamos explicar **por que** falhou.
+### Slide 2: Contexto (1 min 30)
+- 32 milhões de brasileiros com 60+ (IBGE 2022), muitos com vários remédios ao mesmo tempo (**polifarmácia**).
+- O app cadastra remédios e horários e mostra doses atrasadas. A **única dependência externa é o ViaCEP**, que vou derrubar na simulação.
+- **Ideia-chave:** num app de saúde, uma falha silenciosa faz alguém perder um remédio. É preciso saber **por que** falhou.
 
-### Slide 3: A solução (1 min)
-- Cadastro, lembretes (atrasado / próximo / em dia), busca, informativo do remédio e farmácia por CEP.
-- **Guardem o ViaCEP:** é a única dependência externa, e é ela que vamos derrubar na simulação.
-
-### Slide 4: Pipeline (1 min)
-- Código em branch e PR → CI com lint e 62 testes em 3 versões do Python → segurança (bandit, pip-audit) → build Docker e smoke test → operação com telemetria.
-- **Ideia-chave:** o pipeline **previne** defeitos, a operação **revela** o comportamento real. Um incidente vira teste.
-
-### Slide 5: Conceitos (1 min)
+### Slide 3: Conceitos (1 min)
 - **Monitoramento:** "está funcionando?" (ex.: alerta se o app cair).
 - **Observabilidade:** "por quê?" (ex.: por que só algumas buscas de CEP falham).
 - **Telemetria:** o meio, ou seja, medir, coletar e transportar os dados.
 
-### Slide 6: Uma operação, três sinais (1 min 30)
-- A função `medir_operacao` (em `src/telemetry.py`) envolve cada operação e gera **ao mesmo tempo**: métrica (contador + duração), log JSON e span.
-- O `trace_id` liga os três.
-- Só registramos o **ID** do remédio, nunca o nome.
+### Slide 4: Os três sinais (2 min)
+- **Métricas** (Prometheus):
+  - **Counter** só sobe: operações por resultado.
+  - **Gauge** sobe e desce: doses atrasadas.
+  - **Histogram** distribui em faixas e dá o **p95**: 95% das operações terminam até esse tempo.
+  - Labels com poucos valores; nunca ID.
+- **Logs** em JSON: log **real**, com `trace_id`. **Sem nome de remédio nem CEP (LGPD)**, e um teste garante isso.
+- **Traces** (OpenTelemetry → Jaeger): o span `consultar_viacep` leva **186 ms** no uso normal e **10 s** no incidente.
+- **Ideia-chave:** uma função (`medir_operacao`, em `src/telemetry.py`) gera os três sinais, e o `trace_id` liga tudo.
 
-### Slide 7: Métricas (1 min 30)
-- **Counter** só sobe: total de operações por resultado.
-- **Gauge** sobe e desce: remédios cadastrados e doses atrasadas.
-- **Histogram** distribui em faixas e permite calcular o p95: duração das operações e do ViaCEP.
-- O Prometheus faz **scraping** do `/metrics` a cada 15 s.
-- **Cardinalidade:** labels com poucos valores. Nunca use ID como label.
-
-### Slide 8: Logs (1 min 30)
-- É um log **real**: JSON permite filtrar por campo.
-- Níveis: INFO, WARNING (erro do usuário) e ERROR (falha do sistema).
-- `trace_id` → abre o trace correspondente no Jaeger.
-- **LGPD:** nome do remédio é dado de saúde e CEP é localização. Não logamos, e **um teste garante isso**.
-
-### Slide 9: Traces (1 min 30)
-- Trace = caminho da requisição, feito de **spans** (operação + duração + atributos).
-- `cadastrar_medicamento` tem o filho `salvar_dados`.
-- ViaCEP normal levou **186 ms** (medido); no incidente vai a **10 s** (o timeout) e fica marcado com erro.
-
-### Slide 10: Arquitetura (1 min 30)
+### Slide 5: Arquitetura (1 min 30)
 - Prometheus **coleta e guarda** métricas e avalia alertas → Grafana **só visualiza**.
 - OpenTelemetry **instrumenta e exporta** (não é banco nem painel) → Jaeger guarda e mostra os traces.
 - Logs: arquivo JSON → Filebeat → Elasticsearch → Kibana (opcional, pesado).
 - Tudo sobe com `docker compose up`: **infraestrutura como código**.
 
-### Slide 11: Painel (1 min)
-- Os 4 **sinais dourados**: latência (p95), tráfego (ops/s), erros (% de falha) e saturação (memória).
-- O painel é criado automaticamente (provisioning), versionado no Git.
-
-### Slide 12: SLI, SLO e alertas (1 min 30)
-- **SLI** = medida, **SLO** = meta interna, **SLA** = contrato com o cliente (não temos, porque não é serviço vendido).
-- O `for:` exige que a condição dure 1 a 10 min, para não dar alarme falso por um pico. **Alerta acionável.**
+### Slide 6: SLI, SLO e alertas (1 min 30)
+- **SLI** = medida, **SLO** = meta interna, **SLA** = contrato com o cliente (não tenho, porque não é serviço vendido).
+- O `for:` exige que a condição dure de 1 a 10 min para não dar alarme falso por um pico. **Alerta acionável.**
 - `DoseAtrasada` é um **alerta de negócio**.
+- O painel do Grafana segue os **4 sinais dourados**: latência, tráfego, erros e saturação (vou mostrar na demo).
 
-### Slide 13: Simulação de incidente (2 min)
+### Slide 7: Simulação de incidente (2 min)
 - Mesma sequência do slide 10 da aula: **métricas** (quando/onde) → **logs** (o quê, hipótese) → **traces** (onde, confirmação) → **mitigar** → **aprender**.
-- Post-mortem sem culpa: virou o teste `test_timeout_vira_falha_de_conexao`.
+- Post-mortem sem culpa: o cenário virou o teste `test_timeout_vira_falha_de_conexao`.
 
-### Slide 14: DevSecOps (1 min 30)
+### Slide 8: DevSecOps (1 min 30)
 - **Shift-left:** segurança desde o começo, não no fim.
-- SAST (bandit) analisa o **nosso** código. SCA (pip-audit) analisa as **bibliotecas**.
-- Dependabot, CI só com leitura, container sem root, senha no `.env` fora do Git, logs sem dado sensível.
+- SAST (bandit) analisa o **meu** código. SCA (pip-audit + Dependabot) analisa as **bibliotecas**.
+- Menor privilégio: CI só com leitura e container sem root. Senha no `.env`, fora do Git. Logs sem dado sensível.
+- Pipeline: **62 testes → segurança → build Docker com smoke test**. Se algo falha, não entra.
 
-### Slide 15: Cultura (1 min)
-- Branch + PR por funcionalidade. Feedback do CI em cerca de 2 min.
-- Lean: automatizar o repetitivo.
-- **Exemplo real** de post-mortem sem culpa: um merge apagou a busca por nome; achamos pelo histórico do Git e restauramos. Lição: revisar o diff e ter teste.
+### Slide 9: Demo (3 a 4 min): ver seção 4
 
-### Slide 16: Demo (3 a 4 min): ver seção 4
-
-### Slide 17: Conclusão (30 s)
+### Slide 10: Conclusão (30 s)
 - Observar é projetar: a instrumentação é requisito de qualidade.
 - Métricas dizem **quando**, logs dizem **o quê**, traces dizem **onde**.
 - Segurança dentro do pipeline.
 - "Perguntas?"
+
+> 💡 Assuntos que saíram dos slides para deixar a apresentação curta, mas que **podem cair nas perguntas**: cultura ágil/lean, o exemplo do merge que apagou a busca, os tipos de métricas em detalhe e o painel. Todos estão respondidos na seção 5.
 
 ---
 
