@@ -20,7 +20,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-from prometheus_client import Counter, Gauge, Histogram, start_http_server
+from prometheus_client import REGISTRY, Counter, Gauge, Histogram, start_http_server
 from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
@@ -110,36 +110,57 @@ def log_evento(nivel, evento, **campos):
 # Labels têm poucos valores possíveis (operação e resultado).
 # Nunca usamos ID ou nome do remédio como label (cardinalidade alta).
 
-OPERACOES_TOTAL = Counter(
+
+def _metrica(classe, nome, *args, **kwargs):
+    """
+    Cria a métrica, ou reaproveita a que já existe.
+
+    Alguns ambientes (como o Streamlit Cloud) recarregam este módulo sem reiniciar
+    o processo. Sem isso, o Prometheus recusaria registrar o mesmo nome de novo
+    (DuplicateTimeseries) e o app inteiro cairia.
+    """
+    try:
+        return classe(nome, *args, **kwargs)
+    except ValueError:
+        return REGISTRY._names_to_collectors[nome]
+
+
+OPERACOES_TOTAL = _metrica(
+    Counter,
     "medcontrol_operacoes_total",
     "Total de operações executadas no MedControl",
     ["operacao", "resultado"],
 )
 
-DURACAO_OPERACAO = Histogram(
+DURACAO_OPERACAO = _metrica(
+    Histogram,
     "medcontrol_operacao_duracao_segundos",
     "Tempo de execução de cada operação",
     ["operacao"],
     buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
 )
 
-MEDICAMENTOS_CADASTRADOS = Gauge(
+MEDICAMENTOS_CADASTRADOS = _metrica(
+    Gauge,
     "medcontrol_medicamentos_cadastrados",
     "Quantidade atual de medicamentos cadastrados",
 )
 
-MEDICAMENTOS_ATRASADOS = Gauge(
+MEDICAMENTOS_ATRASADOS = _metrica(
+    Gauge,
     "medcontrol_medicamentos_atrasados",
     "Quantidade de medicamentos com dose atrasada na última verificação",
 )
 
-VIACEP_REQUISICOES = Counter(
+VIACEP_REQUISICOES = _metrica(
+    Counter,
     "medcontrol_viacep_requisicoes_total",
     "Chamadas à API externa ViaCEP",
     ["resultado"],
 )
 
-VIACEP_LATENCIA = Histogram(
+VIACEP_LATENCIA = _metrica(
+    Histogram,
     "medcontrol_viacep_latencia_segundos",
     "Tempo de resposta da API ViaCEP",
     buckets=(0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10),
