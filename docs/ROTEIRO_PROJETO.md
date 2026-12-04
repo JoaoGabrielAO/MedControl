@@ -22,6 +22,7 @@ Apresentação individual, **cerca de 12 minutos**, na ordem do guia:
   ```
 
   Abre em http://localhost:8501. Cadastre 1 ou 2 remédios antes.
+- [ ] **App no ar (desafio CI/CD):** https://medcontrol-729rkg8mhkf54yfepxwhme.streamlit.app/ — fazer *Reboot* antes (Manage app → ⋮ → Reboot app).
 - [ ] Abas abertas no navegador:
   1. Repositório: https://github.com/JoaoGabrielAO/MedControl
   2. Actions (última execução verde): https://github.com/JoaoGabrielAO/MedControl/actions
