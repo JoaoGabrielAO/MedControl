@@ -87,3 +87,41 @@ jobs:
           curl -sf http://localhost:8501/_stcore/health
           curl -sf http://localhost:8000/metrics | grep medcontrol_medicamentos_cadastrados
           docker logs medcontrol
+
+  publish:
+    name: 🚀 Publicar imagem no Docker Hub
+    runs-on: ubuntu-latest
+    needs: [docker]
+    # Só publica em push (main ou Develop), nunca em pull request
+    if: github.event_name == 'push'
+    steps:
+      - name: 📥 Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: 🔎 Verificar se o Docker Hub está configurado
+        id: config
+        env:
+          USUARIO: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          if [ -n "$USUARIO" ]; then
+            echo "ativo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Secrets DOCKERHUB_USERNAME/DOCKERHUB_TOKEN não configurados: publicação ignorada."
+          fi
+
+      - name: 🔑 Login no Docker Hub
+        if: steps.config.outputs.ativo == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: 📤 Build e push da imagem
+        if: steps.config.outputs.ativo == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/medcontrol:${{ github.ref_name == 'main' && 'latest' || 'develop' }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/medcontrol:${{ github.sha }}

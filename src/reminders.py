@@ -6,7 +6,13 @@ cadastrados do medicamento. Dependendo da diferença de minutos, dizemos
 se está ATRASADO, PRÓXIMO ou EM DIA.
 """
 
-from datetime import datetime
+import os
+from datetime import datetime, timedelta, timezone
+
+# Fuso horário usado para comparar os horários. O padrão é o de Brasília (UTC-3),
+# para o status ficar certo mesmo em servidores configurados em UTC
+# (Codespaces, Docker, nuvem). Pode ser trocado pela variável MEDCONTROL_UTC_OFFSET.
+FUSO_HORARIO = timezone(timedelta(hours=float(os.getenv("MEDCONTROL_UTC_OFFSET", "-3"))))
 
 
 # Se o horário já passou há até 60 minutos, consideramos "atrasado"
@@ -69,6 +75,11 @@ def calcular_diferenca_em_minutos(minutos_horario, minutos_agora):
     return diferenca
 
 
+def agora_no_fuso():
+    """Devolve a data e hora atual no fuso horário do app (Brasília por padrão)."""
+    return datetime.now(FUSO_HORARIO)
+
+
 def verificar_status_do_horario(horario_texto, agora=None):
     """
     Verifica se um horário está ATRASADO, PROXIMO ou EM_DIA.
@@ -82,7 +93,7 @@ def verificar_status_do_horario(horario_texto, agora=None):
         return None
 
     if agora is None:
-        agora = datetime.now()
+        agora = agora_no_fuso()
 
     minutos_agora = agora.hour * 60 + agora.minute
 
@@ -125,7 +136,9 @@ def verificar_status_geral(lista_de_horarios, agora=None):
 
 def pegar_emoji_do_status(status):
     """Devolve um emoji para representar o status na tela."""
-    if status == "atrasado":
+    if status == "tomado":
+        return "✅"
+    elif status == "atrasado":
         return "🔴"
     elif status == "proximo":
         return "🟡"
@@ -135,9 +148,81 @@ def pegar_emoji_do_status(status):
 
 def pegar_texto_do_status(status):
     """Devolve um texto amigável para representar o status na tela."""
-    if status == "atrasado":
+    if status == "tomado":
+        return "Tomado"
+    elif status == "atrasado":
         return "Atrasado"
     elif status == "proximo":
         return "Próximo horário"
     else:
         return "Em dia"
+
+
+# ----------------------------------------------------------------------
+# Status com confirmação de dose ("Tomei")
+# ----------------------------------------------------------------------
+# Quando o usuário pode confirmar que tomou o remédio, a regra fica mais
+# simples e mais segura: uma dose que já passou continua ATRASADA até
+# alguém confirmar, em vez de voltar para "em dia" depois de 1 hora.
+
+
+def data_de_hoje(agora=None):
+    """Devolve a data de hoje no formato "AAAA-MM-DD" (fuso do app)."""
+    if agora is None:
+        agora = agora_no_fuso()
+    return agora.strftime("%Y-%m-%d")
+
+
+def dose_foi_tomada(horario_texto, doses_tomadas, agora=None):
+    """Diz se a dose daquele horário já foi confirmada hoje."""
+    return f"{data_de_hoje(agora)} {horario_texto.strip()}" in doses_tomadas
+
+
+def verificar_status_da_dose(horario_texto, doses_tomadas, agora=None):
+    """
+    Status de UMA dose de hoje, considerando a confirmação.
+
+    Devolve "tomado", "atrasado", "proximo", "em_dia" ou None (horário inválido).
+    """
+    minutos_horario = converter_horario_em_minutos(horario_texto)
+
+    if minutos_horario is None:
+        return None
+
+    if agora is None:
+        agora = agora_no_fuso()
+
+    if dose_foi_tomada(horario_texto, doses_tomadas, agora):
+        return "tomado"
+
+    minutos_agora = agora.hour * 60 + agora.minute
+    faltam = minutos_horario - minutos_agora
+
+    if faltam < 0:
+        return "atrasado"
+    elif faltam <= MINUTOS_TOLERANCIA_PROXIMO:
+        return "proximo"
+    else:
+        return "em_dia"
+
+
+def verificar_status_do_medicamento(lista_de_horarios, doses_tomadas, agora=None):
+    """
+    Status geral do medicamento hoje, considerando as doses confirmadas.
+
+    Prioridade: atrasado > proximo > em_dia. Se todas as doses do dia
+    já foram tomadas, devolve "tomado".
+    """
+    status = [
+        verificar_status_da_dose(h, doses_tomadas, agora=agora)
+        for h in lista_de_horarios
+    ]
+    status = [s for s in status if s is not None]
+
+    if "atrasado" in status:
+        return "atrasado"
+    if "proximo" in status:
+        return "proximo"
+    if status and all(s == "tomado" for s in status):
+        return "tomado"
+    return "em_dia"
