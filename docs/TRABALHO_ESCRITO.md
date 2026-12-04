@@ -25,7 +25,7 @@ incluídas análise estática de segurança (bandit), auditoria de dependências
 da imagem Docker com teste de fumaça e atualização automática de dependências (Dependabot). Uma
 simulação de incidente, na qual a API externa ViaCEP deixa de responder, demonstra como a
 correlação entre os três sinais leva da detecção à causa e como o aprendizado é transformado em
-teste automatizado. A suíte passou de 42 para 62 testes, todos aprovados no CI em três versões
+teste automatizado. A suíte passou de 42 para 63 testes, todos aprovados no CI em três versões
 do Python.
 
 **Palavras-chave:** observabilidade; telemetria; SRE; OpenTelemetry; DevSecOps.
@@ -329,7 +329,7 @@ O workflow do GitHub Actions é executado a cada *push* e *pull request* nas bra
 
 ## 5. Resultados e evidências
 
-- **Testes:** a suíte passou de 42 para 62 testes. Os novos testes cobrem o comportamento da
+- **Testes:** a suíte passou de 42 para 63 testes. Os novos testes cobrem o comportamento da
   telemetria (contadores, histograma, *gauge*, presença do `trace_id` nos logs e ausência de
   dados de saúde) e a consulta de CEP com a API simulada: sucesso, CEP inexistente, erro HTTP
   500, *timeout* e uso obrigatório de tempo limite.

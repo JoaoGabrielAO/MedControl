@@ -17,7 +17,7 @@
 
 | Documento | Conteúdo |
 |---|---|
-| 🧪 [Cenários de teste](docs/CENARIOS_DE_TESTE.md) | 31 cenários, tipos de teste, resultados (62 testes) e contribuição para a qualidade |
+| 🧪 [Cenários de teste](docs/CENARIOS_DE_TESTE.md) | 31 cenários, tipos de teste, resultados (63 testes) e contribuição para a qualidade |
 | 🗺️ [Roteiro da apresentação](docs/ROTEIRO_PROJETO.md) | Apresentação seguindo o guia: testes, CI e observabilidade |
 | 📄 [Trabalho escrito](docs/TRABALHO_ESCRITO.md) ([Word](docs/TRABALHO_ESCRITO.docx) · [PDF](docs/TRABALHO_ESCRITO.pdf)) | Fundamentação, desenvolvimento, resultados, simulação de incidente e DevSecOps |
 | 🎤 [Roteiro do seminário](docs/ROTEIRO_SEMINARIO.md) | Falas por slide, demonstração ao vivo e banco de perguntas e respostas |
@@ -257,7 +257,7 @@ Você verá o menu interativo:
 
 ## 🧪 Testes Automatizados
 
-O projeto possui **62 testes** organizados nas categorias abaixo:
+O projeto possui **63 testes** organizados nas categorias abaixo:
 
 | Categoria | Descrição | Exemplo |
 |---|---|---|
@@ -287,7 +287,7 @@ pytest tests/ --cov=src --cov-report=term-missing -v
 tests/test_medcontrol.py::TestCaminhoFeliz::test_adicionar_medicamento_retorna_objeto_correto PASSED
 tests/test_medcontrol.py::TestCaminhoFeliz::test_listar_todos_retorna_lista_com_medicamentos  PASSED
 ...
-========================= 62 passed in 0.42s ============================
+========================= 63 passed in 0.42s ============================
 ```
 
 ---

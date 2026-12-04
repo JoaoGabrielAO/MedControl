@@ -6,7 +6,13 @@ cadastrados do medicamento. Dependendo da diferença de minutos, dizemos
 se está ATRASADO, PRÓXIMO ou EM DIA.
 """
 
-from datetime import datetime
+import os
+from datetime import datetime, timedelta, timezone
+
+# Fuso horário usado para comparar os horários. O padrão é o de Brasília (UTC-3),
+# para o status ficar certo mesmo em servidores configurados em UTC
+# (Codespaces, Docker, nuvem). Pode ser trocado pela variável MEDCONTROL_UTC_OFFSET.
+FUSO_HORARIO = timezone(timedelta(hours=float(os.getenv("MEDCONTROL_UTC_OFFSET", "-3"))))
 
 
 # Se o horário já passou há até 60 minutos, consideramos "atrasado"
@@ -69,6 +75,11 @@ def calcular_diferenca_em_minutos(minutos_horario, minutos_agora):
     return diferenca
 
 
+def agora_no_fuso():
+    """Devolve a data e hora atual no fuso horário do app (Brasília por padrão)."""
+    return datetime.now(FUSO_HORARIO)
+
+
 def verificar_status_do_horario(horario_texto, agora=None):
     """
     Verifica se um horário está ATRASADO, PROXIMO ou EM_DIA.
@@ -82,7 +93,7 @@ def verificar_status_do_horario(horario_texto, agora=None):
         return None
 
     if agora is None:
-        agora = datetime.now()
+        agora = agora_no_fuso()
 
     minutos_agora = agora.hour * 60 + agora.minute
 

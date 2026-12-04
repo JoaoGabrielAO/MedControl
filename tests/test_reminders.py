@@ -110,3 +110,10 @@ def test_status_geral_com_horario_invalido_no_meio():
     agora = datetime(2024, 1, 1, 8, 0)
     status = verificar_status_geral(["horario_ruim", "08:15"], agora=agora)
     assert status == "proximo"
+
+
+def test_horario_atual_usa_fuso_de_brasilia():
+    """Mesmo num servidor em UTC, o 'agora' deve estar no fuso de Brasília (UTC-3)."""
+    from src.reminders import agora_no_fuso
+
+    assert agora_no_fuso().utcoffset().total_seconds() == -3 * 3600

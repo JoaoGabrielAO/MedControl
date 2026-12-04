@@ -74,7 +74,7 @@ Cite os tipos, apontando a tabela da seção 2 do documento:
 ..\.venv\Scripts\python -m pytest tests -v
 ```
 
-> "São **62 testes, todos passando**, em cerca de 2 segundos."
+> "São **63 testes, todos passando**, em cerca de 2 segundos."
 
 Se quiser mostrar a cobertura:
 
@@ -103,7 +103,7 @@ Se quiser mostrar a cobertura:
 
 | Etapa | O que faz |
 |---|---|
-| 1. **Lint & Test** | flake8 verifica o padrão do código e o pytest roda os 62 testes, em Python 3.10, 3.11 e 3.12 |
+| 1. **Lint & Test** | flake8 verifica o padrão do código e o pytest roda os 63 testes, em Python 3.10, 3.11 e 3.12 |
 | 2. **Segurança** | bandit procura falhas no meu código (SAST) e pip-audit procura bibliotecas vulneráveis (SCA) |
 | 3. **Build Docker** | Só roda se 1 e 2 passarem. Monta a imagem e faz um *smoke test*: sobe o container e verifica se o app responde |
 | 4. **Publicação** | Publica a imagem no Docker Hub (quando o acesso está configurado) |
@@ -116,7 +116,7 @@ Se quiser mostrar a cobertura:
 > segurança."
 
 Clique em **Lint & Test (Python 3.12)** → abra o passo **Testes com pytest** e mostre
-**62 passed**.
+**63 passed**.
 
 > Opcional, se der tempo: fazer um pequeno commit ao vivo (por exemplo, editar o README pelo
 > GitHub) e mostrar o pipeline começando sozinho.
@@ -186,7 +186,7 @@ E a antecipação:
 
 ## 4. Conclusão (30 s)
 
-> "Resumindo a evolução: **62 testes** documentados em cenários, um **pipeline de CI** que
+> "Resumindo a evolução: **63 testes** documentados em cenários, um **pipeline de CI** que
 > testa, verifica a segurança e monta a imagem a cada push, e a aplicação preparada para ser
 > **observada** com métricas, logs e traces. Obrigado, fico à disposição para perguntas."
 

@@ -13,7 +13,7 @@ verificam, os resultados obtidos e a forma como os testes estão integrados ao p
 | Item | Escolha |
 |---|---|
 | Ferramenta | **pytest**, com **pytest-cov** para cobertura |
-| Onde ficam | Pasta `tests/` (4 arquivos, 62 testes) |
+| Onde ficam | Pasta `tests/` (4 arquivos, 63 testes) |
 | Isolamento | Cada teste usa um arquivo JSON temporário (`tmp_path`), sem tocar nos dados reais |
 | Dependência externa | A API ViaCEP é substituída por **mock**, para o teste não depender da internet |
 | Quando rodam | Localmente (`pytest`) e **automaticamente no CI** a cada push e pull request |
@@ -74,7 +74,7 @@ pytest tests/ -v --cov=src --cov-report=term-missing
 | CT-17 | Dose em dia | Horário distante do atual | Status `em_dia` | `test_horario_em_dia` |
 | CT-18 | Dose próxima | Horário daqui a 15 min | Status `proximo` | `test_horario_proximo` |
 | CT-19 | Dose atrasada | Horário que passou há 20 min | Status `atrasado`; depois de 1 h volta a `em_dia` | `test_horario_atrasado`, `test_horario_muito_atrasado_volta_a_em_dia` |
-| CT-20 | Virada do dia e horário inválido | Perto da meia-noite; horário mal formatado | Cálculo correto; sem quebrar | `test_virada_do_dia`, `test_horario_invalido_retorna_none` |
+| CT-20 | Virada do dia, fuso e horário inválido | Perto da meia-noite; servidor em UTC; horário mal formatado | Cálculo correto no horário de Brasília; sem quebrar | `test_virada_do_dia`, `test_horario_invalido_retorna_none`, `test_horario_atual_usa_fuso_de_brasilia` |
 | CT-21 | Status geral do remédio | Vários horários | Prioriza `atrasado`, depois `proximo`; lista vazia = `em_dia`; ignora horário inválido | `test_status_geral_prioriza_atrasado`, `test_status_geral_sem_atrasado_mas_com_proximo`, `test_status_geral_lista_vazia`, `test_status_geral_com_horario_invalido_no_meio` |
 
 ### 3.3 Busca de farmácia por CEP (API externa com mock) — `tests/test_cep.py`
@@ -130,7 +130,7 @@ Executados na demonstração do app (Streamlit, http://localhost:8501):
 
 | Indicador | Resultado |
 |---|---|
-| Testes automatizados | **62 de 62 aprovados** |
+| Testes automatizados | **63 de 63 aprovados** |
 | Versões do Python | 3.10, 3.11 e 3.12 — todas aprovadas |
 | Cobertura dos módulos principais | `cep.py` 100%, `models.py` 100%, `storage.py` 95%, `telemetry.py` 80%, `reminders.py` 75% |
 | Cobertura total de `src/` | 62% (a interface de linha de comando `cli.py` não tem testes automatizados) |

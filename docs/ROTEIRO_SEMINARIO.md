@@ -96,7 +96,7 @@
 - **Shift-left:** segurança desde o começo, não no fim.
 - SAST (bandit) analisa o **meu** código. SCA (pip-audit + Dependabot) analisa as **bibliotecas**.
 - Menor privilégio: CI só com leitura e container sem root. Senha no `.env`, fora do Git. Logs sem dado sensível.
-- Pipeline: **62 testes → segurança → build Docker com smoke test**. Se algo falha, não entra.
+- Pipeline: **63 testes → segurança → build Docker com smoke test**. Se algo falha, não entra.
 
 ### Slide 9: Demo (3 a 4 min): ver seção 4
 
@@ -279,7 +279,7 @@ O Streamlit só executa o `app.py` quando alguém abre a página. Sem o `iniciar
 A API ViaCEP é simulada com `unittest.mock`: os testes reproduzem sucesso, CEP inexistente, erro 500 e timeout sem depender da rede.
 
 **Quantos testes? Rodam onde?**
-São 62 testes, rodando no CI do GitHub Actions com Python 3.10, 3.11 e 3.12, mais o job de segurança e o build Docker com smoke test.
+São 63 testes, rodando no CI do GitHub Actions com Python 3.10, 3.11 e 3.12, mais o job de segurança e o build Docker com smoke test.
 
 **O que é o smoke test?**
 Um teste rápido do básico: o CI sobe o container e verifica se o app (`/_stcore/health`) e o `/metrics` respondem. Se não responderem, a entrega falha.
