@@ -13,7 +13,7 @@ verificam, os resultados obtidos e a forma como os testes estão integrados ao p
 | Item | Escolha |
 |---|---|
 | Ferramenta | **pytest**, com **pytest-cov** para cobertura |
-| Onde ficam | Pasta `tests/` (4 arquivos, 77 testes) |
+| Onde ficam | Pasta `tests/` (4 arquivos, 78 testes) |
 | Isolamento | Cada teste usa um arquivo JSON temporário (`tmp_path`), sem tocar nos dados reais |
 | Dependência externa | A API ViaCEP é substituída por **mock**, para o teste não depender da internet |
 | Quando rodam | Localmente (`pytest`) e **automaticamente no CI** a cada push e pull request |
@@ -139,7 +139,7 @@ Executados na demonstração do app (Streamlit, http://localhost:8501):
 
 | Indicador | Resultado |
 |---|---|
-| Testes automatizados | **77 de 77 aprovados** |
+| Testes automatizados | **78 de 78 aprovados** |
 | Versões do Python | 3.10, 3.11 e 3.12 — todas aprovadas |
 | Cobertura dos módulos principais | `cep.py` 100%, `models.py` 100%, `storage.py` 95%, `telemetry.py` 80%, `reminders.py` 75% |
 | Cobertura total de `src/` | 62% (a interface de linha de comando `cli.py` não tem testes automatizados) |
