@@ -117,3 +117,54 @@ def test_horario_atual_usa_fuso_de_brasilia():
     from src.reminders import agora_no_fuso
 
     assert agora_no_fuso().utcoffset().total_seconds() == -3 * 3600
+
+
+# ---------------------------------------------------------------------------
+# Testes do status com confirmação de dose ("Tomei")
+# ---------------------------------------------------------------------------
+
+from src.reminders import (  # noqa: E402
+    verificar_status_da_dose,
+    verificar_status_do_medicamento,
+)
+
+AGORA = datetime(2026, 12, 4, 18, 0)
+HOJE = "2026-12-04"
+
+
+def test_dose_que_passou_continua_atrasada_ate_confirmar():
+    """Sem confirmação, uma dose de 3 horas atrás continua 'atrasado'."""
+    assert verificar_status_da_dose("15:00", [], agora=AGORA) == "atrasado"
+
+
+def test_dose_confirmada_hoje_fica_tomada():
+    """Depois de clicar em 'Tomei', a dose passa a 'tomado'."""
+    assert verificar_status_da_dose("15:00", [f"{HOJE} 15:00"], agora=AGORA) == "tomado"
+
+
+def test_confirmacao_de_ontem_nao_vale_hoje():
+    """A confirmação é por dia: a de ontem não marca a dose de hoje."""
+    assert verificar_status_da_dose("15:00", ["2026-12-03 15:00"], agora=AGORA) == "atrasado"
+
+
+def test_dose_futura_proxima_e_em_dia():
+    """Doses futuras: até 30 min é 'proximo', depois disso 'em_dia'."""
+    assert verificar_status_da_dose("18:20", [], agora=AGORA) == "proximo"
+    assert verificar_status_da_dose("21:00", [], agora=AGORA) == "em_dia"
+
+
+def test_status_do_medicamento_todas_tomadas():
+    """Se todas as doses do dia foram confirmadas, o remédio fica 'tomado'."""
+    tomadas = [f"{HOJE} 08:00", f"{HOJE} 15:00"]
+    assert verificar_status_do_medicamento(["08:00", "15:00"], tomadas, agora=AGORA) == "tomado"
+
+
+def test_status_do_medicamento_prioriza_atrasado():
+    """Uma dose esquecida deixa o remédio 'atrasado', mesmo com outra tomada."""
+    tomadas = [f"{HOJE} 08:00"]
+    assert verificar_status_do_medicamento(["08:00", "15:00"], tomadas, agora=AGORA) == "atrasado"
+
+
+def test_status_do_medicamento_ignora_horario_invalido():
+    """Um horário inválido não quebra o cálculo."""
+    assert verificar_status_do_medicamento(["xx", "21:00"], [], agora=AGORA) == "em_dia"

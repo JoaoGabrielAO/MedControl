@@ -38,8 +38,12 @@ Apresentação individual, **cerca de 12 minutos**, na ordem do guia:
 > "O MedControl é um app para **idosos e cuidadores controlarem remédios, doses e horários**.
 > Muitos idosos tomam vários remédios ao mesmo tempo, e esquecer uma dose é um risco real."
 
-Faça rápido no app: **cadastrar um remédio**, mostrar o **status do lembrete** (atrasado,
-próximo, em dia) e **buscar uma farmácia por CEP** (`01001-000`).
+Faça rápido no app: **cadastrar um remédio** com horário que já passou, mostrar o **status
+🔴 atrasado**, clicar em **"✅ Tomei"** (a dose vira ✅ Tomado e o remédio fica 🟢) e
+**buscar uma farmácia por CEP** (`01001-000`).
+
+> "Uma dose que passou fica vermelha **até alguém confirmar** que tomou. Isso evita que um
+> remédio esquecido suma do alerta."
 
 > "Na Menção 1 eu apresentei o app, o Git e o Docker. Agora vou mostrar a evolução: os
 > testes, o pipeline de CI e a observabilidade."
@@ -52,7 +56,7 @@ próximo, em dia) e **buscar uma farmácia por CEP** (`01001-000`).
 
 **Mostrar:** `docs/CENARIOS_DE_TESTE.md` no GitHub (role pelas tabelas).
 
-> "Eu documentei **31 cenários automatizados**, divididos em quatro áreas: cadastro de
+> "Eu documentei **33 cenários automatizados**, divididos em quatro áreas: cadastro de
 > remédios, lembretes, busca por CEP e telemetria. Cada cenário tem a entrada, o resultado
 > esperado e o teste que verifica."
 
@@ -74,7 +78,7 @@ Cite os tipos, apontando a tabela da seção 2 do documento:
 ..\.venv\Scripts\python -m pytest tests -v
 ```
 
-> "São **63 testes, todos passando**, em cerca de 2 segundos."
+> "São **77 testes, todos passando**, em cerca de 2 segundos."
 
 Se quiser mostrar a cobertura:
 
@@ -103,7 +107,7 @@ Se quiser mostrar a cobertura:
 
 | Etapa | O que faz |
 |---|---|
-| 1. **Lint & Test** | flake8 verifica o padrão do código e o pytest roda os 63 testes, em Python 3.10, 3.11 e 3.12 |
+| 1. **Lint & Test** | flake8 verifica o padrão do código e o pytest roda os 77 testes, em Python 3.10, 3.11 e 3.12 |
 | 2. **Segurança** | bandit procura falhas no meu código (SAST) e pip-audit procura bibliotecas vulneráveis (SCA) |
 | 3. **Build Docker** | Só roda se 1 e 2 passarem. Monta a imagem e faz um *smoke test*: sobe o container e verifica se o app responde |
 | 4. **Publicação** | Publica a imagem no Docker Hub (quando o acesso está configurado) |
@@ -116,7 +120,7 @@ Se quiser mostrar a cobertura:
 > segurança."
 
 Clique em **Lint & Test (Python 3.12)** → abra o passo **Testes com pytest** e mostre
-**63 passed**.
+**77 passed**.
 
 > Opcional, se der tempo: fazer um pequeno commit ao vivo (por exemplo, editar o README pelo
 > GitHub) e mostrar o pipeline começando sozinho.
@@ -186,7 +190,7 @@ E a antecipação:
 
 ## 4. Conclusão (30 s)
 
-> "Resumindo a evolução: **63 testes** documentados em cenários, um **pipeline de CI** que
+> "Resumindo a evolução: **77 testes** documentados em cenários, um **pipeline de CI** que
 > testa, verifica a segurança e monta a imagem a cada push, e a aplicação preparada para ser
 > **observada** com métricas, logs e traces. Obrigado, fico à disposição para perguntas."
 
