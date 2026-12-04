@@ -12,7 +12,7 @@
 
 ### Até o dia anterior
 - [ ] Ler este roteiro inteiro e o [TRABALHO_ESCRITO.md](TRABALHO_ESCRITO.md)
-- [ ] Preencher os nomes do grupo no slide 1 e na capa do trabalho escrito
+- [x] Nome e RA no slide 1 e na capa do trabalho escrito
 - [ ] Ensaiar a apresentação **cronometrando** pelo menos uma vez
 - [ ] Ensaiar a demo no Codespace, incluindo a simulação de incidente
 - [ ] Tirar prints (plano B): painel do Grafana, trace no Jaeger, logs JSON, alerta no Prometheus e `docker compose ps`

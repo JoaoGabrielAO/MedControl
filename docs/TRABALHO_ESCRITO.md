@@ -3,7 +3,7 @@
 **Centro Universitário de Brasília (CEUB)**
 Curso: Engenharia de Software · Disciplina: Integração DevOps · Turma B (Noturno, Taguatinga II)
 Professor: Ígor Pedro Leitão Mascarenhas Martins
-Integrantes: [Nome completo 1 — RA] · [Nome completo 2 — RA] · [Nome completo 3 — RA] · [Nome completo 4 — RA]
+Aluno: João Gabriel Araújo de Oliveira · RA 22508159
 Brasília, dezembro de 2026
 
 Repositório: <https://github.com/JoaoGabrielAO/MedControl> (branch `Develop`)
