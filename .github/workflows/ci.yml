@@ -21,7 +21,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 🐍 Configurar Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 🐍 Configurar Python
         uses: actions/setup-python@v5
@@ -72,7 +72,7 @@ jobs:
     needs: [lint-and-test, security]
     steps:
       - name: 📥 Checkout do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 🏗️ Build
         run: docker build -t medcontrol:${{ github.sha }} .
@@ -96,7 +96,7 @@ jobs:
     if: github.event_name == 'push'
     steps:
       - name: 📥 Checkout do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 🔎 Verificar se o Docker Hub está configurado
         id: config
