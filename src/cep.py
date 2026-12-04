@@ -16,7 +16,7 @@ from src.telemetry import VIACEP_LATENCIA, VIACEP_REQUISICOES, log_evento, trace
 
 # A URL pode ser trocada por variável de ambiente para SIMULAR INCIDENTES
 # (ex.: apontar para um endereço que não responde e ver o alerta disparar)
-URL_VIACEP = os.getenv("MEDCONTROL_VIACEP_URL", "https://viacep.com.br/ws/{cep}/json/")
+URL_VIACEP = os.getenv("MEDCONTROL_VIACEP_URL") or "https://viacep.com.br/ws/{cep}/json/"
 TEMPO_LIMITE_SEGUNDOS = 10
 
 

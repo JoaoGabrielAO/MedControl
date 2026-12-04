@@ -181,6 +181,7 @@ python iniciar.py                 # sobe /metrics na porta 8000 e a interface na
    ```bash
    MEDCONTROL_VIACEP_URL="http://10.255.255.1/ws/{cep}/json/" docker compose up -d medcontrol
    ```
+   (`10.255.255.1` é um endereço que não responde, então cada busca espera os 10 s do timeout.)
    Faça algumas buscas de CEP na interface.
 2. **Métricas (quando? onde?):** no Grafana, o painel *ViaCEP — latência* sobe para cerca de
    10 s e *chamadas por resultado* mostra `falha_conexao`. Em seguida disparam os alertas
@@ -191,7 +192,7 @@ python iniciar.py                 # sobe /metrics na porta 8000 e a interface na
 4. **Traces (onde demorou?):** no Jaeger, busque o serviço `medcontrol`, operação
    `consultar_viacep`. O span dura cerca de 10 s e está marcado com erro, o que confirma que o
    tempo é gasto esperando a API externa.
-5. **Mitigar:** volte a URL ao normal (`docker compose up -d medcontrol`) e confirme a
+5. **Mitigar:** volte a URL ao normal (`MEDCONTROL_VIACEP_URL= docker compose up -d medcontrol`) e confirme a
    recuperação no painel.
 6. **Aprender (post-mortem sem culpa):** o incidente virou o teste automatizado
    `test_timeout_vira_falha_de_conexao`, que garante que o app nunca trava sem limite de tempo

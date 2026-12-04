@@ -24,6 +24,8 @@ services:
       MEDCONTROL_LOG_FILE: /app/logs/medcontrol.log
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_SERVICE_NAME: medcontrol
+      # Vazio = ViaCEP real. Preencha para simular incidente (ver docs/OBSERVABILIDADE.md)
+      MEDCONTROL_VIACEP_URL: ${MEDCONTROL_VIACEP_URL:-}
     volumes:
       - medcontrol-data:/app/data
       - medcontrol-logs:/app/logs
