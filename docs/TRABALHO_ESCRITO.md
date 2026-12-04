@@ -349,9 +349,6 @@ O workflow do GitHub Actions é executado a cada *push* e *pull request* nas bra
  "trace_id": "08fdcf73cfdf64e9081ca4c411abd207", "span_id": "b15cbbd4db626ee6"}
 ```
 
-> **[Inserir aqui as capturas de tela:** painel do Grafana, trace no Jaeger, alerta no Prometheus
-> e saída do `docker compose ps`.**]**
-
 ---
 
 ## 6. Simulação de incidente
