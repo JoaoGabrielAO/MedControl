@@ -17,10 +17,11 @@
 
 | Documento | Conteúdo |
 |---|---|
+| 🧪 [Cenários de teste](docs/CENARIOS_DE_TESTE.md) | 31 cenários, tipos de teste, resultados (62 testes) e contribuição para a qualidade |
+| 🗺️ [Roteiro da apresentação](docs/ROTEIRO_PROJETO.md) | Apresentação seguindo o guia: testes, CI e observabilidade |
 | 📄 [Trabalho escrito](docs/TRABALHO_ESCRITO.md) ([Word](docs/TRABALHO_ESCRITO.docx) · [PDF](docs/TRABALHO_ESCRITO.pdf)) | Fundamentação, desenvolvimento, resultados, simulação de incidente e DevSecOps |
 | 🎤 [Roteiro do seminário](docs/ROTEIRO_SEMINARIO.md) | Falas por slide, demonstração ao vivo e banco de perguntas e respostas |
 | 🔭 [Documentação técnica de observabilidade](docs/OBSERVABILIDADE.md) | Arquitetura, métricas, logs, traces, SLI/SLO, alertas e como executar |
-| 🖼️ [Capturas de tela](docs/img/) | Evidências da stack em execução |
 
 ---
 

@@ -1,159 +1,194 @@
-# Roteiro da apresentação (critérios do professor)
+# Roteiro da apresentação — Menção 2 (segue o guia do professor)
 
-Apresentação individual, **cerca de 10 minutos**, na ordem dos critérios:
+Apresentação individual, **cerca de 12 minutos**, na ordem do guia:
 
-1. Objetivo da solução
-2. Escopo
-3. Testes aplicados e tipos de teste
-4. Aplicação funcionando (frontend)
-5. Pipeline até o CI publicar a imagem no Docker Hub
-
-Extra, se sobrar tempo ou perguntarem: observabilidade e segurança (seção 6).
+| Parte | Tópico do guia | Tempo |
+|---|---|---|
+| 0 | Contexto resumido da solução (Menção 1) | 1 min 30 |
+| 1 | **1.1 Cenários de testes** | 3 min |
+| 2 | **1.2 Integração Contínua (CI)** | 3 min |
+| 3 | **1.3 Observabilidade** | 4 min |
+| 4 | Conclusão | 30 s |
 
 ---
 
 ## Antes de começar (checklist)
 
-- [ ] **App rodando** no computador. No PowerShell:
+- [ ] **App rodando** (para mostrar no contexto). No PowerShell:
 
   ```powershell
   cd "C:\Users\Usuario\OneDrive\Área de Trabalho\medControl\medcontrol"
   ..\.venv\Scripts\python -m streamlit run app.py
   ```
 
-  Abre em http://localhost:8501. Cadastre 1 ou 2 remédios antes, para a tela não ficar vazia.
-- [ ] Aba do **GitHub**: https://github.com/JoaoGabrielAO/MedControl
-- [ ] Aba do **GitHub Actions** com a última execução verde (todos os jobs, inclusive *Publicar imagem no Docker Hub*).
-- [ ] Aba do **Docker Hub** com o repositório `medcontrol` mostrando as tags (`latest`, `develop` e o hash do commit).
-- [ ] Plano B se o app não abrir no computador: abrir o Codespace e rodar o mesmo comando lá.
+  Abre em http://localhost:8501. Cadastre 1 ou 2 remédios antes.
+- [ ] Abas abertas no navegador:
+  1. Repositório: https://github.com/JoaoGabrielAO/MedControl
+  2. Actions (última execução verde): https://github.com/JoaoGabrielAO/MedControl/actions
+  3. Cenários de teste: `docs/CENARIOS_DE_TESTE.md` no GitHub
+  4. Slides
+- [ ] Terminal aberto na pasta do projeto, para rodar `pytest` ao vivo.
 
 ---
 
-## 1. Objetivo da solução (1 min)
+## 0. Contexto resumido (1 min 30)
 
-**Mostrar:** a página inicial do repositório (README).
+**Mostrar:** o app rodando.
 
-> "O MedControl é um aplicativo para **idosos e cuidadores controlarem remédios, doses e
-> horários**. O Brasil tem mais de 32 milhões de pessoas com 60 anos ou mais, e muitas tomam
-> vários remédios ao mesmo tempo. Esquecer uma dose ou confundir um remédio é um risco real.
-> O objetivo é deixar claro **o que tomar, quando tomar, e avisar quando uma dose está
-> atrasada**."
+> "O MedControl é um app para **idosos e cuidadores controlarem remédios, doses e horários**.
+> Muitos idosos tomam vários remédios ao mesmo tempo, e esquecer uma dose é um risco real."
 
----
+Faça rápido no app: **cadastrar um remédio**, mostrar o **status do lembrete** (atrasado,
+próximo, em dia) e **buscar uma farmácia por CEP** (`01001-000`).
 
-## 2. Escopo (1 min)
-
-> "O que **está** no escopo:"
-
-- cadastrar remédio com nome, dosagem, horários e observações;
-- listar, buscar por nome e remover;
-- lembrete com o status de cada remédio: **atrasado**, **próximo** (30 min) ou **em dia**;
-- informativo do remédio: para que serve e contraindicações;
-- buscar farmácia por **CEP**, usando a API pública ViaCEP;
-- dados salvos em arquivo JSON.
-
-> "O que **não está** no escopo: login de usuários, banco de dados, app de celular e envio de
-> notificação. Ficam como trabalhos futuros."
-
-**Tecnologias:** Python, Streamlit (frontend), pytest, Docker, GitHub Actions e Docker Hub.
+> "Na Menção 1 eu apresentei o app, o Git e o Docker. Agora vou mostrar a evolução: os
+> testes, o pipeline de CI e a observabilidade."
 
 ---
 
-## 3. Testes aplicados e tipos de teste (2 min)
+## 1. Cenários de testes — guia 1.1 (3 min)
 
-**Mostrar:** a pasta `tests/` no GitHub e, na aba Actions, o log do job *Lint & Test*
-mostrando **62 passed**.
+### Apresentação dos cenários
 
-> "São **62 testes automatizados** com pytest, rodando no CI em três versões do Python
-> (3.10, 3.11 e 3.12)."
+**Mostrar:** `docs/CENARIOS_DE_TESTE.md` no GitHub (role pelas tabelas).
 
-| Tipo de teste | O que verifica | Onde |
-|---|---|---|
-| **Unitário (caminho feliz)** | Cadastrar, listar, remover e atualizar funcionam | `tests/test_medcontrol.py` |
-| **Entrada inválida (teste negativo)** | Nome vazio, dosagem vazia ou sem horário são recusados | `tests/test_medcontrol.py` |
-| **Casos limite** | Lista vazia, muitos remédios, IDs não reutilizados | `tests/test_medcontrol.py` |
-| **Regra de negócio** | Status atrasado / próximo / em dia nos lembretes | `tests/test_reminders.py` |
-| **Com mock (API simulada)** | CEP válido, CEP inexistente, erro 500 e **timeout** do ViaCEP, sem depender da internet | `tests/test_cep.py` |
-| **Persistência** | Os dados continuam lá depois de fechar e abrir o app | `tests/test_medcontrol.py` |
-| **Privacidade (LGPD)** | Os logs não gravam nome do remédio nem observações | `tests/test_telemetry.py` |
-| **Análise estática (lint)** | Padrão de código com flake8 | pipeline |
-| **Segurança: SAST e SCA** | bandit no meu código, pip-audit nas bibliotecas | pipeline |
-| **Smoke test do container** | A imagem Docker sobe e responde | pipeline |
+> "Eu documentei **31 cenários automatizados**, divididos em quatro áreas: cadastro de
+> remédios, lembretes, busca por CEP e telemetria. Cada cenário tem a entrada, o resultado
+> esperado e o teste que verifica."
 
-> "Também medimos a **cobertura** com pytest-cov. Se qualquer teste falhar, o pipeline para e
-> a imagem **não é publicada**."
+Cite os tipos, apontando a tabela da seção 2 do documento:
 
----
+- **caminho feliz:** cadastrar, listar, remover;
+- **entrada inválida:** nome vazio, sem horário → o sistema recusa;
+- **casos limite:** lista vazia, virada da meia-noite;
+- **regra de negócio:** o cálculo de "atrasado" (é o que avisa o cuidador);
+- **API externa com mock:** simulo o ViaCEP respondendo, dando erro 500 e ficando fora do ar,
+  **sem depender da internet**;
+- **privacidade (LGPD):** os logs não podem conter o nome do remédio.
 
-## 4. Aplicação funcionando (3 min)
+### Demonstração dos testes e resultados
 
-**Mostrar:** o app em http://localhost:8501.
+**Rodar ao vivo** no terminal:
 
-Sequência:
-
-1. **Cadastrar** um remédio, por exemplo *Losartana, 50 mg, 08:00 e 20:00*, com observação
-   "tomar após o café".
-2. Mostrar a **lista** e o **status do lembrete** (atrasado, próximo ou em dia).
-   > Para mostrar um "atrasado", cadastre um remédio com horário 1 hora antes de agora.
-3. **Buscar por nome**.
-4. Abrir o **informativo** (para que serve e contraindicações).
-5. **Buscar farmácia por CEP**, por exemplo `01001-000`, para mostrar a integração com a API
-   ViaCEP.
-6. **Tentar cadastrar sem nome**, para mostrar a validação (o mesmo caso que os testes cobrem).
-7. **Remover** um remédio.
-
-> "Tudo isso que eu mostrei na tela está coberto pelos testes que apresentei antes."
-
----
-
-## 5. Pipeline até a publicação no Docker Hub (2 min)
-
-**Mostrar:** `.github/workflows/ci.yml` e depois a aba **Actions** (abrir a última execução
-para aparecer o desenho dos jobs).
-
-> "A cada push, o GitHub Actions roda quatro etapas, uma dependendo da outra:"
-
-1. **Lint & Test**: flake8 e os 62 testes, em três versões do Python.
-2. **Segurança**: bandit (SAST) e pip-audit (SCA).
-3. **Build da imagem Docker**: só roda se as duas anteriores passarem. Monta a imagem e faz
-   um *smoke test*: sobe o container e verifica se o app responde.
-4. **Publicar no Docker Hub**: faz login com um **token guardado nos *secrets* do GitHub**
-   (a senha não fica no código) e envia a imagem com duas tags:
-   - `latest` (branch main) ou `develop` (branch Develop);
-   - o hash do commit, para saber exatamente qual versão está publicada.
-
-**Mostrar:** a página do Docker Hub com as tags.
-
-> "Com isso, qualquer pessoa roda o app com um comando:"
-
-```bash
-docker run -p 8501:8501 <usuario>/medcontrol:latest
+```powershell
+..\.venv\Scripts\python -m pytest tests -v
 ```
 
-**Se perguntarem por que não publica em pull request:**
-> "PR é código ainda em revisão. Só publico o que já entrou na branch."
+> "São **62 testes, todos passando**, em cerca de 2 segundos."
 
-**Se perguntarem do Dockerfile:**
-> "Imagem `python:3.12-slim`, usuário **sem root**, e um HEALTHCHECK que verifica se o app
-> está de pé."
+Se quiser mostrar a cobertura:
+
+```powershell
+..\.venv\Scripts\python -m pytest tests --cov=src
+```
+
+> "Os módulos principais têm entre 75% e 100% de cobertura. O único sem teste é a versão de
+> linha de comando, que não é a interface principal."
+
+### Contribuição para a qualidade
+
+> "Os testes **evitam regressão**: numa vez, a busca por nome foi apagada por engano em um
+> merge. Com teste, isso é pego antes. Eles também **garantem as regras de saúde**, como o
+> status atrasado, e que o app **não trava** se a API de CEP cair."
 
 ---
 
-## 6. Extra: observabilidade e segurança (se sobrar tempo, 1 min)
+## 2. Integração Contínua — guia 1.2 (3 min)
 
-> "Além disso, preparei o app para ser observado em produção: **métricas** (Prometheus),
-> **logs** em JSON e **traces** (OpenTelemetry/Jaeger), tudo gerado em um ponto só do código,
-> `src/telemetry.py`. E o Dependabot abre PR sozinho quando sai atualização de dependência."
+### Apresentação do pipeline e das etapas
 
-Detalhes, se o professor quiser: [OBSERVABILIDADE.md](OBSERVABILIDADE.md).
+**Mostrar:** `.github/workflows/ci.yml`.
+
+> "O pipeline roda no **GitHub Actions** a cada push e pull request. São quatro etapas:"
+
+| Etapa | O que faz |
+|---|---|
+| 1. **Lint & Test** | flake8 verifica o padrão do código e o pytest roda os 62 testes, em Python 3.10, 3.11 e 3.12 |
+| 2. **Segurança** | bandit procura falhas no meu código (SAST) e pip-audit procura bibliotecas vulneráveis (SCA) |
+| 3. **Build Docker** | Só roda se 1 e 2 passarem. Monta a imagem e faz um *smoke test*: sobe o container e verifica se o app responde |
+| 4. **Publicação** | Publica a imagem no Docker Hub (quando o acesso está configurado) |
+
+### Demonstração da execução
+
+**Mostrar:** a aba **Actions** → clicar na última execução verde.
+
+> "Aqui está o desenho: os jobs em sequência, e o Docker só roda depois dos testes e da
+> segurança."
+
+Clique em **Lint & Test (Python 3.12)** → abra o passo **Testes com pytest** e mostre
+**62 passed**.
+
+> Opcional, se der tempo: fazer um pequeno commit ao vivo (por exemplo, editar o README pelo
+> GitHub) e mostrar o pipeline começando sozinho.
+
+### Integração dos testes ao pipeline
+
+> "Os testes não dependem de alguém lembrar de rodar: **todo push roda tudo**. Se um teste
+> falhar, o pipeline fica vermelho, o pull request mostra o erro e a imagem Docker **não é
+> gerada**. É o *feedback* rápido da cultura DevOps."
 
 ---
 
-## Conclusão (30 s)
+## 3. Observabilidade — guia 1.3 (4 min)
 
-> "Resumindo: o MedControl resolve um problema real de saúde; tem 62 testes de vários tipos;
-> funciona pelo navegador; e a cada push o pipeline testa, verifica a segurança, monta a
-> imagem e publica no Docker Hub automaticamente. Obrigado, fico à disposição para perguntas."
+**Mostrar:** os slides de observabilidade. Se perguntarem do código, `src/telemetry.py`.
+
+### Conceito e importância
+
+> "**Monitoramento** responde 'está funcionando?'. **Observabilidade** é conseguir entender
+> **por que** algo falhou, a partir dos dados que o sistema emite. Num app de saúde, uma falha
+> silenciosa pode fazer alguém ficar sem remédio. Por isso é importante."
+
+### Métricas, logs e traces — aplicados ao MedControl
+
+| Sinal | O que é | No MedControl |
+|---|---|---|
+| **Métricas** | Números ao longo do tempo | Quantidade de cadastros, taxa de erros, tempo de resposta, **remédios atrasados**, tempo de resposta do ViaCEP |
+| **Logs** | Registro de eventos | "remédio cadastrado", "CEP não encontrado", "falha de conexão com o ViaCEP", sempre em JSON e **sem dados de saúde** (LGPD) |
+| **Traces** | Caminho de uma operação, etapa por etapa | Na busca de farmácia, mostra quanto tempo foi gasto no app e quanto esperando o ViaCEP |
+
+> "Métricas dizem **quando**, logs dizem **o quê**, traces dizem **onde**."
+
+### Telemetria na identificação e antecipação de falhas
+
+Conte o exemplo:
+
+> "Imagine que o ViaCEP fica lento. A **métrica** de tempo de resposta sobe e um alerta
+> dispara **antes** de os usuários reclamarem. O **log** mostra 'falha de conexão'. O **trace**
+> mostra que os 10 segundos foram gastos esperando a API. Conclusão: o problema é externo,
+> não do meu código."
+
+E a antecipação:
+
+> "Também dá para antecipar: um alerta de **dose atrasada** avisa o cuidador, e um alerta de
+> taxa de erros alta aparece antes do sistema cair."
+
+### Melhoria contínua
+
+> "Cada incidente vira aprendizado. O caso do ViaCEP virou um teste automatizado de
+> *timeout*, que agora roda no pipeline. E as métricas mostram o que melhorar: se a busca por
+> CEP for a parte mais lenta, é ali que eu otimizo."
+
+### Ferramentas — como seriam usadas no MedControl
+
+| Ferramenta | Uso no MedControl |
+|---|---|
+| **Prometheus** | Coleta as métricas do app a cada 15 s e avalia os alertas (app fora do ar, erros > 1%, ViaCEP lento, dose atrasada) |
+| **Grafana** | Painel com tráfego, erros, latência e remédios atrasados |
+| **Elastic Stack (ELK)** | Junta e pesquisa os logs: "mostre todas as falhas do ViaCEP de ontem" |
+| **OpenTelemetry** | Padrão aberto para gerar os traces (e métricas/logs) no código, sem ficar preso a uma ferramenta |
+
+> "Eu deixei isso **implementado** no projeto: o app já gera os três sinais e o
+> `docker-compose.yml` sobe Prometheus, Grafana e Jaeger. Mas o mais importante é o conceito:
+> saber **o que** medir e **por quê**."
+
+---
+
+## 4. Conclusão (30 s)
+
+> "Resumindo a evolução: **62 testes** documentados em cenários, um **pipeline de CI** que
+> testa, verifica a segurança e monta a imagem a cada push, e a aplicação preparada para ser
+> **observada** com métricas, logs e traces. Obrigado, fico à disposição para perguntas."
 
 ---
 
@@ -161,13 +196,17 @@ Detalhes, se o professor quiser: [OBSERVABILIDADE.md](OBSERVABILIDADE.md).
 
 | Pergunta | Resposta curta |
 |---|---|
-| Qual a diferença entre CI e CD? | CI integra e testa cada mudança automaticamente. CD entrega/publica automaticamente. Publicar a imagem no Docker Hub já é um passo de entrega. |
-| Por que Docker? | O app roda igual em qualquer máquina: no meu PC, no CI ou em um servidor. |
-| O que é um *secret*? | Uma variável protegida do GitHub. O token do Docker Hub fica lá, nunca no código. |
-| O que é mock? | Um "dublê" da API. Simula as respostas do ViaCEP, para o teste não depender da internet. |
+| Diferença entre monitoramento e observabilidade? | Monitoramento vê o que eu já previ ("está no ar?"). Observabilidade deixa investigar o que eu não previ ("por que falhou?"). |
+| O que é telemetria? | A coleta e o envio automático dos dados do sistema (métricas, logs, traces). |
+| O que é mock? | Um "dublê" da API: simula o ViaCEP para o teste não depender da internet. |
+| Unitário x integração? | Unitário testa uma parte isolada. Integração testa partes juntas, como salvar e ler o arquivo. |
+| O que acontece se um teste falhar no CI? | O pipeline fica vermelho e a imagem Docker não é gerada. |
+| CI x CD? | CI integra e testa cada mudança. CD entrega/publica automaticamente. |
 | O que é smoke test? | Teste rápido para ver se o sistema "liga": o container sobe e responde. |
-| Unitário x integração? | Unitário testa uma parte isolada. Integração testa partes juntas, como o app salvando e lendo o arquivo. |
-| E se um teste falhar? | O pipeline para e a imagem não é publicada. |
-| O que é SAST e SCA? | SAST analisa o meu código (bandit). SCA analisa as bibliotecas que eu uso (pip-audit). |
-| Por que três versões do Python? | Para garantir que o app funciona em mais de um ambiente. |
-| Trabalhos futuros? | Banco de dados, login, notificação no celular e deploy automático em um servidor. |
+| SAST x SCA? | SAST analisa o meu código (bandit). SCA analisa as bibliotecas (pip-audit). |
+| O que é p95? | O tempo abaixo do qual ficam 95% das respostas. Mostra a experiência da maioria. |
+| O que não pode ir para o log? | Dados de saúde: nome do remédio, observações, contraindicações. Por causa da LGPD. |
+| Por que OpenTelemetry? | É padrão aberto: se trocar de ferramenta, não muda o código. |
+| Próximos passos? | Banco de dados, login, alerta no celular do cuidador e hospedar o app (CD). |
+
+Mais perguntas: [ROTEIRO_SEMINARIO.md](ROTEIRO_SEMINARIO.md).
