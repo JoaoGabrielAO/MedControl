@@ -17,7 +17,7 @@
 
 | Documento | Conteúdo |
 |---|---|
-| 📄 [Trabalho escrito](docs/TRABALHO_ESCRITO.md) | Fundamentação, desenvolvimento, resultados, simulação de incidente e DevSecOps |
+| 📄 [Trabalho escrito](docs/TRABALHO_ESCRITO.md) ([Word](docs/TRABALHO_ESCRITO.docx) · [PDF](docs/TRABALHO_ESCRITO.pdf)) | Fundamentação, desenvolvimento, resultados, simulação de incidente e DevSecOps |
 | 🎤 [Roteiro do seminário](docs/ROTEIRO_SEMINARIO.md) | Falas por slide, demonstração ao vivo e banco de perguntas e respostas |
 | 🔭 [Documentação técnica de observabilidade](docs/OBSERVABILIDADE.md) | Arquitetura, métricas, logs, traces, SLI/SLO, alertas e como executar |
 | 🖼️ [Capturas de tela](docs/img/) | Evidências da stack em execução |
@@ -151,6 +151,7 @@ medcontrol/
 ├── docs/
 │   ├── OBSERVABILIDADE.md   # Arquitetura, SLI/SLO, alertas e simulação de incidente
 │   ├── TRABALHO_ESCRITO.md  # Trabalho escrito da Menção 2
+│   ├── TRABALHO_ESCRITO.docx / .pdf  # Versões para entrega
 │   ├── ROTEIRO_SEMINARIO.md # Roteiro e perguntas do seminário
 │   └── img/                 # Capturas de tela
 │
