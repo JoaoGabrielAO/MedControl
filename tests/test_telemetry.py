@@ -119,3 +119,16 @@ class TestLogs:
         assert "RemedioSecretoXYZ" not in texto_dos_logs
         assert "ObservacaoPrivada" not in texto_dos_logs
         assert "ContraindicacaoPrivada" not in texto_dos_logs
+
+
+class TestRecarregamento:
+    def test_modulo_pode_ser_recarregado_sem_duplicar_metricas(self):
+        """Streamlit Cloud recarrega módulos sem reiniciar o processo: não pode quebrar."""
+        import importlib
+
+        import src.telemetry as telemetria
+
+        contador_antes = telemetria.OPERACOES_TOTAL
+        recarregado = importlib.reload(telemetria)
+        assert recarregado.OPERACOES_TOTAL is contador_antes
+        assert recarregado.VIACEP_LATENCIA is not None
