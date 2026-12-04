@@ -1,17 +1,38 @@
 import streamlit as st
-import requests  
 import sys
 import os
 
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
-from src.storage import MedicationStorage
-from src.models import Medication
+from src.storage import MedicationStorage  # noqa: E402
+from src.cep import (  # noqa: E402
+    CepInvalidoError,
+    CepNaoEncontradoError,
+    ViaCepIndisponivelError,
+    buscar_endereco,
+)
+from src.telemetry import (  # noqa: E402
+    MEDICAMENTOS_ATRASADOS,
+    iniciar_servidor_de_metricas,
+    log_evento,
+)
+from src.reminders import (  # noqa: E402
+    verificar_status_geral,
+    pegar_emoji_do_status,
+    pegar_texto_do_status,
+)
 
 st.set_page_config(page_title="MedControl 💊", layout="centered")
 
+# Observabilidade: expõe /metrics na porta 8000 para o Prometheus (só sobe uma vez)
+iniciar_servidor_de_metricas()
 
 storage = MedicationStorage()
+
+# Atualiza a métrica de doses atrasadas (usada no alerta do Prometheus/Grafana)
+MEDICAMENTOS_ATRASADOS.set(
+    sum(1 for m in storage.list_all() if verificar_status_geral(m.schedules) == "atrasado")
+)
 
 st.title("💊 MedControl")
 st.markdown("---")
@@ -22,14 +43,61 @@ menu = st.sidebar.selectbox("O que deseja fazer?", ["Listar Medicamentos", "Cada
 if menu == "Listar Medicamentos":
     st.header("📋 Lista de Remédios")
     medicamentos = storage.list_all()
-    
-    if not medicamentos:
-        st.info("Nenhum medicamento cadastrado ainda.")
-    else:
+
+    # Campo de busca: o usuário digita um texto e a gente filtra pelo nome
+    texto_busca = st.text_input("🔎 Buscar medicamento pelo nome")
+
+    if texto_busca:
+        # Deixamos tudo em minúsculo para a busca não diferenciar maiúsculas de minúsculas
+        texto_busca_minusculo = texto_busca.strip().lower()
+
+        medicamentos_filtrados = []
         for med in medicamentos:
-            with st.expander(f"📌 {med.name} - {med.dosage}"):
+            if texto_busca_minusculo in med.name.lower():
+                medicamentos_filtrados.append(med)
+
+        medicamentos = medicamentos_filtrados
+
+    if not medicamentos:
+        if texto_busca:
+            st.info("Nenhum medicamento encontrado com esse nome.")
+        else:
+            st.info("Nenhum medicamento cadastrado ainda.")
+    else:
+        # Contamos quantos remédios estão atrasados ou próximos
+        quantidade_atrasados = 0
+        quantidade_proximos = 0
+
+        for med in medicamentos:
+            status_do_medicamento = verificar_status_geral(med.schedules)
+            if status_do_medicamento == "atrasado":
+                quantidade_atrasados = quantidade_atrasados + 1
+            elif status_do_medicamento == "proximo":
+                quantidade_proximos = quantidade_proximos + 1
+
+        if quantidade_atrasados > 0:
+            st.error(f"🔴 {quantidade_atrasados} medicamento(s) com horário atrasado!")
+
+        if quantidade_proximos > 0:
+            st.warning(f"🟡 {quantidade_proximos} medicamento(s) com horário próximo (próximos 30 min).")
+
+        # Agora mostramos cada medicamento com seu status individual
+        for med in medicamentos:
+            status_do_medicamento = verificar_status_geral(med.schedules)
+            emoji = pegar_emoji_do_status(status_do_medicamento)
+            texto_status = pegar_texto_do_status(status_do_medicamento)
+
+            with st.expander(f"{emoji} {med.name} - {med.dosage}"):
+                st.write(f"**Status:** {emoji} {texto_status}")
                 st.write(f"**Horários:** {', '.join(med.schedules)}")
                 st.write(f"**Observações:** {med.notes if med.notes else 'Sem observações.'}")
+
+                if med.para_que_serve:
+                    st.write(f"**Para que serve:** {med.para_que_serve}")
+
+                if med.contraindicacoes:
+                    st.write(f"**Contraindicações:** {med.contraindicacoes}")
+
                 st.caption(f"ID: {med.id}")
 
 elif menu == "Cadastrar Novo":
@@ -40,18 +108,30 @@ elif menu == "Cadastrar Novo":
         dosagem = st.text_input("Dosagem (ex: 50mg, 1 comprimido)")
         horarios = st.text_input("Horários (separe por vírgula, ex: 08:00, 20:00)")
         notas = st.text_area("Observações Adicionais")
-        
+        para_que_serve = st.text_area("Para que serve (opcional)")
+        contraindicacoes = st.text_area("Contraindicações (opcional)")
+
         enviado = st.form_submit_button("Salvar Medicamento")
-        
+
         if enviado:
             if nome and dosagem and horarios:
                 lista_horarios = [h.strip() for h in horarios.split(",")]
                 try:
-                    novo_med = storage.add(nome, dosagem, lista_horarios, notas)
+                    storage.add(
+                        nome,
+                        dosagem,
+                        lista_horarios,
+                        notas,
+                        para_que_serve,
+                        contraindicacoes,
+                    )
                     st.success(f"✅ {nome} cadastrado com sucesso!")
-                except Exception as e:
-                    st.error(f"Erro ao salvar: {e}")
+                except ValueError as e:
+                    st.error(f"Dados inválidos: {e}")
+                except Exception:
+                    st.error("Erro inesperado ao salvar. A equipe foi notificada pelos logs.")
             else:
+                log_evento("WARNING", "cadastro_incompleto")
                 st.error("Por favor, preencha o nome, dosagem e pelo menos um horário.")
 
 elif menu == "Remover":
@@ -77,20 +157,12 @@ elif menu == "Buscar Farmácia (CEP)":
     cep_input = st.text_input("Digite o CEP (apenas números):", max_chars=8)
     
     if st.button("Buscar Endereço"):
-        if len(cep_input) == 8:
-            
-            url = f"https://viacep.com.br/ws/{cep_input}/json/"
-            resposta = requests.get(url)
-            
-            if resposta.status_code == 200:
-                dados = resposta.json()
-                
-                
-                if "erro" in dados:
-                    st.error("CEP não encontrado. Verifique os números.")
-                else:
-                    st.success(f"**Endereço encontrado:** {dados['logradouro']}, {dados['bairro']} - {dados['localidade']}/{dados['uf']}")
-            else:
-                st.error("Erro ao comunicar com a API do ViaCEP.")
-        else:
-            st.warning("Por favor, digite um CEP válido com 8 números.")
+        try:
+            endereco = buscar_endereco(cep_input)
+            st.success(f"**Endereço encontrado:** {endereco}")
+        except CepInvalidoError as erro:
+            st.warning(str(erro))
+        except CepNaoEncontradoError as erro:
+            st.error(str(erro))
+        except ViaCepIndisponivelError as erro:
+            st.error(f"{erro} Verifique sua internet e tente novamente.")

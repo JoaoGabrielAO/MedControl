@@ -5,6 +5,7 @@ import os
 from typing import List, Optional
 
 from src.models import Medication
+from src.telemetry import MEDICAMENTOS_CADASTRADOS, log_evento, medir_operacao
 
 DEFAULT_DATA_FILE = "data/medications.json"
 
@@ -20,6 +21,11 @@ class MedicationStorage:
         self._id_counter: int = max(
             (med.id for med in self._medications), default=0
         )
+        self._atualizar_metrica_de_quantidade()
+
+    def _atualizar_metrica_de_quantidade(self) -> None:
+        """Atualiza o gauge do Prometheus com a quantidade de medicamentos."""
+        MEDICAMENTOS_CADASTRADOS.set(len(self._medications))
 
     # ------------------------------------------------------------------
     # Persistência
@@ -33,24 +39,32 @@ class MedicationStorage:
 
     def _load(self) -> List[Medication]:
         """Carrega os dados do arquivo JSON."""
-        if not os.path.exists(self.filepath):
-            return []
-        with open(self.filepath, "r", encoding="utf-8") as f:
-            try:
-                raw = json.load(f)
-                return [Medication.from_dict(item) for item in raw]
-            except (json.JSONDecodeError, KeyError):
+        with medir_operacao("carregar_dados") as span:
+            if not os.path.exists(self.filepath):
+                span.set_attribute("medcontrol.arquivo_existe", False)
                 return []
+            with open(self.filepath, "r", encoding="utf-8") as f:
+                try:
+                    raw = json.load(f)
+                    medicamentos = [Medication.from_dict(item) for item in raw]
+                    span.set_attribute("medcontrol.quantidade", len(medicamentos))
+                    return medicamentos
+                except (json.JSONDecodeError, KeyError) as erro:
+                    # Arquivo corrompido: o app continua, mas registramos o problema
+                    log_evento("ERROR", "arquivo_de_dados_corrompido", erro=type(erro).__name__)
+                    return []
 
     def _save(self) -> None:
         """Persiste os dados no arquivo JSON."""
-        with open(self.filepath, "w", encoding="utf-8") as f:
-            json.dump(
-                [med.to_dict() for med in self._medications],
-                f,
-                ensure_ascii=False,
-                indent=2,
-            )
+        with medir_operacao("salvar_dados", quantidade=len(self._medications)):
+            with open(self.filepath, "w", encoding="utf-8") as f:
+                json.dump(
+                    [med.to_dict() for med in self._medications],
+                    f,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+        self._atualizar_metrica_de_quantidade()
 
     # ------------------------------------------------------------------
     # CRUD
@@ -61,8 +75,32 @@ class MedicationStorage:
         self._id_counter += 1
         return self._id_counter
 
-    def add(self, name: str, dosage: str, schedules: List[str], notes: str = "") -> Medication:
+    def add(
+        self,
+        name: str,
+        dosage: str,
+        schedules: List[str],
+        notes: str = "",
+        para_que_serve: str = "",
+        contraindicacoes: str = "",
+    ) -> Medication:
         """Adiciona um novo medicamento."""
+        with medir_operacao("cadastrar_medicamento") as span:
+            med = self._add(name, dosage, schedules, notes, para_que_serve, contraindicacoes)
+            # Só o ID vai para a telemetria; o nome do remédio é dado de saúde
+            span.set_attribute("medcontrol.medicamento_id", med.id)
+            span.set_attribute("medcontrol.quantidade_horarios", len(med.schedules))
+            return med
+
+    def _add(
+        self,
+        name: str,
+        dosage: str,
+        schedules: List[str],
+        notes: str,
+        para_que_serve: str,
+        contraindicacoes: str,
+    ) -> Medication:
         if not name or not name.strip():
             raise ValueError("O nome do medicamento não pode ser vazio.")
         if not dosage or not dosage.strip():
@@ -76,6 +114,8 @@ class MedicationStorage:
             dosage=dosage.strip(),
             schedules=[s.strip() for s in schedules if s.strip()],
             notes=notes.strip(),
+            para_que_serve=para_que_serve.strip(),
+            contraindicacoes=contraindicacoes.strip(),
         )
         self._medications.append(med)
         self._save()
@@ -94,21 +134,25 @@ class MedicationStorage:
 
     def remove(self, medication_id: int) -> bool:
         """Remove um medicamento pelo ID. Retorna True se removido."""
-        original_count = len(self._medications)
-        self._medications = [m for m in self._medications if m.id != medication_id]
-        if len(self._medications) < original_count:
-            self._save()
-            return True
-        return False
+        with medir_operacao("remover_medicamento", medicamento_id=medication_id) as span:
+            original_count = len(self._medications)
+            self._medications = [m for m in self._medications if m.id != medication_id]
+            removido = len(self._medications) < original_count
+            span.set_attribute("medcontrol.encontrado", removido)
+            if removido:
+                self._save()
+            return removido
 
     def update_notes(self, medication_id: int, notes: str) -> bool:
         """Atualiza as observações de um medicamento."""
-        med = self.get_by_id(medication_id)
-        if med is None:
-            return False
-        med.notes = notes.strip()
-        self._save()
-        return True
+        with medir_operacao("atualizar_observacoes", medicamento_id=medication_id) as span:
+            med = self.get_by_id(medication_id)
+            span.set_attribute("medcontrol.encontrado", med is not None)
+            if med is None:
+                return False
+            med.notes = notes.strip()
+            self._save()
+            return True
 
     def count(self) -> int:
         """Retorna a quantidade de medicamentos cadastrados."""

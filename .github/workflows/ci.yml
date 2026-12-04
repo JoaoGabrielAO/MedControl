@@ -2,9 +2,13 @@ name: CI — MedControl
 
 on:
   push:
-    branches: ["main", "develop"]
+    branches: ["main", "Develop", "develop"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "Develop"]
+
+# DevSecOps: o token do GitHub só tem permissão de leitura neste pipeline
+permissions:
+  contents: read
 
 jobs:
   lint-and-test:
@@ -16,37 +20,23 @@ jobs:
         python-version: ["3.10", "3.11", "3.12"]
 
     steps:
-      # 1. Faz checkout do código
       - name: 📥 Checkout do repositório
         uses: actions/checkout@v4
 
-      # 2. Configura a versão do Python
       - name: 🐍 Configurar Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
 
-      # 3. Cache do pip para acelerar builds
-      - name: 📦 Cache de dependências pip
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-
-      # 4. Instala as dependências
       - name: ⚙️ Instalar dependências
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # 5. Executa o linter flake8
       - name: 🔍 Linting com flake8
-        run: |
-          flake8 src/ tests/
+        run: flake8 src/ tests/
 
-      # 6. Executa os testes com cobertura
       - name: 🧪 Testes com pytest + cobertura
         run: |
           pytest tests/ \
@@ -55,7 +45,45 @@ jobs:
             --cov-report=term-missing \
             -v
 
-      # 7. (Opcional) Exibe resumo no log do GitHub
-      - name: 📊 Resumo dos testes
-        if: always()
-        run: echo "Pipeline concluído para Python ${{ matrix.python-version }}"
+  security:
+    name: 🔒 Segurança (DevSecOps)
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: 🐍 Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: ⚙️ Instalar ferramentas de segurança
+        run: pip install bandit pip-audit
+
+      - name: 🛡️ SAST — análise estática de segurança (bandit)
+        run: bandit -r src/ app.py iniciar.py -ll
+
+      - name: 📦 SCA — vulnerabilidades nas dependências (pip-audit)
+        run: pip-audit -r requirements.txt
+
+  docker:
+    name: 🐳 Build da imagem Docker
+    runs-on: ubuntu-latest
+    needs: [lint-and-test, security]
+    steps:
+      - name: 📥 Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: 🏗️ Build
+        run: docker build -t medcontrol:${{ github.sha }} .
+
+      - name: 🩺 Smoke test — app e /metrics respondem
+        run: |
+          docker run -d --name medcontrol -p 8501:8501 -p 8000:8000 medcontrol:${{ github.sha }}
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8501/_stcore/health && break
+            sleep 2
+          done
+          curl -sf http://localhost:8501/_stcore/health
+          curl -sf http://localhost:8000/metrics | grep medcontrol_medicamentos_cadastrados
+          docker logs medcontrol

@@ -1,0 +1,59 @@
+# Regras de alerta do MedControl.
+# Os limites são ilustrativos: devem ser ajustados com histórico e impacto real.
+groups:
+  - name: medcontrol-disponibilidade
+    rules:
+      - alert: MedControlForaDoAr
+        expr: up{job="medcontrol"} == 0
+        for: 1m
+        labels:
+          severity: critica
+        annotations:
+          summary: "MedControl não responde ao Prometheus"
+          description: "O endpoint /metrics está inacessível há mais de 1 minuto. Verifique 'docker compose ps' e 'docker logs medcontrol'."
+
+      - alert: MedControlTaxaDeErrosAlta
+        expr: |
+          sum(rate(medcontrol_operacoes_total{resultado="erro"}[5m]))
+            /
+          sum(rate(medcontrol_operacoes_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: alta
+        annotations:
+          summary: "Mais de 1% das operações falhando (SLO de 99%)"
+          description: "Busque eventos level=ERROR nos logs e use o trace_id para abrir o trace no Jaeger."
+
+  - name: medcontrol-dependencias
+    rules:
+      - alert: ViaCepLento
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(medcontrol_viacep_latencia_segundos_bucket[5m])) by (le)
+          ) > 2
+        for: 5m
+        labels:
+          severity: media
+        annotations:
+          summary: "p95 da API ViaCEP acima de 2 segundos"
+          description: "A dependência externa está degradada. Confira os spans 'consultar_viacep' no Jaeger."
+
+      - alert: ViaCepFalhando
+        expr: sum(rate(medcontrol_viacep_requisicoes_total{resultado=~"falha_conexao|erro_http"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: media
+        annotations:
+          summary: "Chamadas ao ViaCEP falhando"
+          description: "Possível indisponibilidade da API externa ou problema de rede."
+
+  - name: medcontrol-negocio
+    rules:
+      - alert: DoseAtrasada
+        expr: medcontrol_medicamentos_atrasados > 0
+        for: 10m
+        labels:
+          severity: aviso
+        annotations:
+          summary: "{{ $value }} medicamento(s) com dose atrasada"
+          description: "Alerta de negócio: o cuidador deve verificar a medicação do paciente."

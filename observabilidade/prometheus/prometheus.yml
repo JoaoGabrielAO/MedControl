@@ -1,0 +1,18 @@
+# Prometheus coleta as métricas do MedControl a cada 15s (scraping HTTP em /metrics)
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alertas.yml
+
+scrape_configs:
+  - job_name: medcontrol
+    static_configs:
+      - targets: ["medcontrol:8000"]
+        labels:
+          ambiente: local
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
