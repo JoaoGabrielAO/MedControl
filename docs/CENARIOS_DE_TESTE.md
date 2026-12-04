@@ -13,7 +13,7 @@ verificam, os resultados obtidos e a forma como os testes estão integrados ao p
 | Item | Escolha |
 |---|---|
 | Ferramenta | **pytest**, com **pytest-cov** para cobertura |
-| Onde ficam | Pasta `tests/` (4 arquivos, 63 testes) |
+| Onde ficam | Pasta `tests/` (4 arquivos, 77 testes) |
 | Isolamento | Cada teste usa um arquivo JSON temporário (`tmp_path`), sem tocar nos dados reais |
 | Dependência externa | A API ViaCEP é substituída por **mock**, para o teste não depender da internet |
 | Quando rodam | Localmente (`pytest`) e **automaticamente no CI** a cada push e pull request |
@@ -39,6 +39,7 @@ pytest tests/ -v --cov=src --cov-report=term-missing
 | **Integração com API externa (com mock)** | Respostas e falhas do ViaCEP | CT-22 a CT-27 |
 | **Persistência** | Dados sobrevivem ao fechar e abrir o app | CT-05, CT-15 |
 | **Telemetria e privacidade (LGPD)** | Métricas e logs corretos, sem dados de saúde | CT-28 a CT-31 |
+| **Confirmação de dose** | Botão "Tomei": registro, regra de atraso e persistência | CT-32 a CT-33 |
 | **Análise estática** | Padrão de código e falhas de segurança | CI-01 a CI-03 |
 | **Smoke test do container** | A imagem Docker sobe e responde | CI-04 |
 
@@ -97,6 +98,13 @@ pytest tests/ -v --cov=src --cov-report=term-missing
 | CT-30 | Logs estruturados | Qualquer evento | Log em JSON com campos padrão e `trace_id` | `test_log_e_json_com_campos_padrao`, `test_log_dentro_de_operacao_tem_trace_id` |
 | CT-31 | Privacidade (LGPD) | Cadastro com nome, observações e contraindicações | Nenhum desses dados aparece no log | `test_logs_nao_vazam_dados_de_saude` |
 
+### 3.5 Confirmação de dose ("Tomei") — `tests/test_medcontrol.py` e `tests/test_reminders.py`
+
+| ID | Cenário | Entrada / condição | Resultado esperado | Teste(s) |
+|---|---|---|---|---|
+| CT-32 | Registrar dose tomada | Clicar em "Tomei" em um horário do remédio | Dose salva com data e horário, sem duplicar; horário inexistente é recusado; dá para desfazer; continua salva após reabrir; arquivo antigo sem o campo funciona | `test_confirmar_dose_registra_data_e_horario`, `test_confirmar_duas_vezes_nao_duplica`, `test_confirmar_horario_que_nao_existe_levanta_erro`, `test_confirmar_medicamento_inexistente_retorna_false`, `test_desfazer_confirmacao`, `test_confirmacao_persiste_apos_recarregar`, `test_arquivo_antigo_sem_doses_tomadas_continua_funcionando` |
+| CT-33 | Status com confirmação | Dose de 3 h atrás sem confirmar; confirmada hoje; confirmada ontem; doses futuras | Fica `atrasado` **até confirmar**; vira `tomado`; confirmação de ontem não vale hoje; `proximo`/`em_dia` para o futuro | `test_dose_que_passou_continua_atrasada_ate_confirmar`, `test_dose_confirmada_hoje_fica_tomada`, `test_confirmacao_de_ontem_nao_vale_hoje`, `test_dose_futura_proxima_e_em_dia`, `test_status_do_medicamento_todas_tomadas`, `test_status_do_medicamento_prioriza_atrasado`, `test_status_do_medicamento_ignora_horario_invalido` |
+
 ---
 
 ## 4. Verificações executadas no pipeline de CI
@@ -118,7 +126,8 @@ Executados na demonstração do app (Streamlit, http://localhost:8501):
 |---|---|---|---|
 | CM-01 | Cadastrar | Preencher nome, dosagem e horários e salvar | Remédio aparece na lista |
 | CM-02 | Validação | Tentar salvar sem nome | Mensagem de erro, nada é salvo |
-| CM-03 | Lembrete | Cadastrar remédio com horário que passou há poucos minutos | Status "atrasado" |
+| CM-03 | Lembrete | Cadastrar remédio com horário que já passou | Status "atrasado" |
+| CM-08 | Confirmar dose | Na lista, clicar em "✅ Tomei" na dose atrasada | Dose vira "Tomado" e o remédio fica verde; "Desfazer" volta |
 | CM-04 | Busca | Digitar parte do nome | Lista filtrada |
 | CM-05 | CEP | Buscar `01001-000` | Endereço exibido |
 | CM-06 | CEP inválido | Buscar `123` | Mensagem de CEP inválido |
@@ -130,7 +139,7 @@ Executados na demonstração do app (Streamlit, http://localhost:8501):
 
 | Indicador | Resultado |
 |---|---|
-| Testes automatizados | **63 de 63 aprovados** |
+| Testes automatizados | **77 de 77 aprovados** |
 | Versões do Python | 3.10, 3.11 e 3.12 — todas aprovadas |
 | Cobertura dos módulos principais | `cep.py` 100%, `models.py` 100%, `storage.py` 95%, `telemetry.py` 80%, `reminders.py` 75% |
 | Cobertura total de `src/` | 62% (a interface de linha de comando `cli.py` não tem testes automatizados) |

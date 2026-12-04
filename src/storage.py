@@ -154,6 +154,38 @@ class MedicationStorage:
             self._save()
             return True
 
+    def confirmar_dose(self, medication_id: int, horario: str, data: str) -> bool:
+        """
+        Registra que a dose de um horário foi tomada em uma data ("AAAA-MM-DD").
+
+        Retorna False se o medicamento não existir.
+        Levanta ValueError se o horário não for um dos horários do medicamento.
+        """
+        with medir_operacao("confirmar_dose", medicamento_id=medication_id) as span:
+            med = self.get_by_id(medication_id)
+            span.set_attribute("medcontrol.encontrado", med is not None)
+            if med is None:
+                return False
+            horario = horario.strip()
+            if horario not in med.schedules:
+                raise ValueError("Esse horário não pertence ao medicamento.")
+            registro = f"{data} {horario}"
+            if registro not in med.doses_tomadas:
+                med.doses_tomadas.append(registro)
+                self._save()
+            return True
+
+    def desfazer_confirmacao(self, medication_id: int, horario: str, data: str) -> bool:
+        """Desfaz a confirmação de uma dose (caso o usuário tenha clicado por engano)."""
+        with medir_operacao("desfazer_confirmacao", medicamento_id=medication_id):
+            med = self.get_by_id(medication_id)
+            registro = f"{data} {horario.strip()}"
+            if med is None or registro not in med.doses_tomadas:
+                return False
+            med.doses_tomadas.remove(registro)
+            self._save()
+            return True
+
     def count(self) -> int:
         """Retorna a quantidade de medicamentos cadastrados."""
         return len(self._medications)

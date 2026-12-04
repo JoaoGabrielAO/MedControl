@@ -275,3 +275,49 @@ class TestInformativoRemedio:
         encontrado = medicamentos[0]
         assert encontrado.para_que_serve == "Inflamação"
         assert encontrado.contraindicacoes == "Problemas gástricos"
+
+
+# ===========================================================================
+# 5. CONFIRMAÇÃO DE DOSE ("Tomei")
+# ===========================================================================
+
+class TestConfirmacaoDeDose:
+    """Registro das doses tomadas."""
+
+    def test_confirmar_dose_registra_data_e_horario(self, storage):
+        med = storage.add("Losartana", "50mg", ["08:00", "20:00"])
+        assert storage.confirmar_dose(med.id, "08:00", "2026-12-04") is True
+        assert storage.get_by_id(med.id).doses_tomadas == ["2026-12-04 08:00"]
+
+    def test_confirmar_duas_vezes_nao_duplica(self, storage):
+        med = storage.add("Losartana", "50mg", ["08:00"])
+        storage.confirmar_dose(med.id, "08:00", "2026-12-04")
+        storage.confirmar_dose(med.id, "08:00", "2026-12-04")
+        assert storage.get_by_id(med.id).doses_tomadas == ["2026-12-04 08:00"]
+
+    def test_confirmar_horario_que_nao_existe_levanta_erro(self, storage):
+        med = storage.add("Losartana", "50mg", ["08:00"])
+        with pytest.raises(ValueError):
+            storage.confirmar_dose(med.id, "13:00", "2026-12-04")
+
+    def test_confirmar_medicamento_inexistente_retorna_false(self, storage):
+        assert storage.confirmar_dose(999, "08:00", "2026-12-04") is False
+
+    def test_desfazer_confirmacao(self, storage):
+        med = storage.add("Losartana", "50mg", ["08:00"])
+        storage.confirmar_dose(med.id, "08:00", "2026-12-04")
+        assert storage.desfazer_confirmacao(med.id, "08:00", "2026-12-04") is True
+        assert storage.get_by_id(med.id).doses_tomadas == []
+        assert storage.desfazer_confirmacao(med.id, "08:00", "2026-12-04") is False
+
+    def test_confirmacao_persiste_apos_recarregar(self, tmp_path):
+        arquivo = str(tmp_path / "dados.json")
+        primeiro = MedicationStorage(filepath=arquivo)
+        med = primeiro.add("Losartana", "50mg", ["08:00"])
+        primeiro.confirmar_dose(med.id, "08:00", "2026-12-04")
+        segundo = MedicationStorage(filepath=arquivo)
+        assert segundo.get_by_id(med.id).doses_tomadas == ["2026-12-04 08:00"]
+
+    def test_arquivo_antigo_sem_doses_tomadas_continua_funcionando(self):
+        antigo = {"id": 1, "name": "X", "dosage": "1", "schedules": ["08:00"]}
+        assert Medication.from_dict(antigo).doses_tomadas == []

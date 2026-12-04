@@ -17,7 +17,9 @@ from src.telemetry import (  # noqa: E402
     log_evento,
 )
 from src.reminders import (  # noqa: E402
-    verificar_status_geral,
+    data_de_hoje,
+    verificar_status_da_dose,
+    verificar_status_do_medicamento,
     pegar_emoji_do_status,
     pegar_texto_do_status,
 )
@@ -31,7 +33,7 @@ storage = MedicationStorage()
 
 # Atualiza a métrica de doses atrasadas (usada no alerta do Prometheus/Grafana)
 MEDICAMENTOS_ATRASADOS.set(
-    sum(1 for m in storage.list_all() if verificar_status_geral(m.schedules) == "atrasado")
+    sum(1 for m in storage.list_all() if verificar_status_do_medicamento(m.schedules, m.doses_tomadas) == "atrasado")
 )
 
 st.title("💊 MedControl")
@@ -69,7 +71,7 @@ if menu == "Listar Medicamentos":
         quantidade_proximos = 0
 
         for med in medicamentos:
-            status_do_medicamento = verificar_status_geral(med.schedules)
+            status_do_medicamento = verificar_status_do_medicamento(med.schedules, med.doses_tomadas)
             if status_do_medicamento == "atrasado":
                 quantidade_atrasados = quantidade_atrasados + 1
             elif status_do_medicamento == "proximo":
@@ -83,13 +85,31 @@ if menu == "Listar Medicamentos":
 
         # Agora mostramos cada medicamento com seu status individual
         for med in medicamentos:
-            status_do_medicamento = verificar_status_geral(med.schedules)
+            status_do_medicamento = verificar_status_do_medicamento(med.schedules, med.doses_tomadas)
             emoji = pegar_emoji_do_status(status_do_medicamento)
             texto_status = pegar_texto_do_status(status_do_medicamento)
 
             with st.expander(f"{emoji} {med.name} - {med.dosage}"):
                 st.write(f"**Status:** {emoji} {texto_status}")
-                st.write(f"**Horários:** {', '.join(med.schedules)}")
+
+                # Doses de hoje: cada horário com seu status e o botão "Tomei"
+                st.write("**Doses de hoje:**")
+                hoje = data_de_hoje()
+                for horario in med.schedules:
+                    status_da_dose = verificar_status_da_dose(horario, med.doses_tomadas)
+                    coluna_texto, coluna_botao = st.columns([3, 1])
+                    coluna_texto.write(
+                        f"{pegar_emoji_do_status(status_da_dose)} {horario} — {pegar_texto_do_status(status_da_dose)}"
+                    )
+                    if status_da_dose == "tomado":
+                        if coluna_botao.button("Desfazer", key=f"desfazer_{med.id}_{horario}"):
+                            storage.desfazer_confirmacao(med.id, horario, hoje)
+                            st.rerun()
+                    elif status_da_dose is not None:
+                        if coluna_botao.button("✅ Tomei", key=f"tomei_{med.id}_{horario}"):
+                            storage.confirmar_dose(med.id, horario, hoje)
+                            st.rerun()
+
                 st.write(f"**Observações:** {med.notes if med.notes else 'Sem observações.'}")
 
                 if med.para_que_serve:

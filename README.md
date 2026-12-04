@@ -17,7 +17,7 @@
 
 | Documento | Conteúdo |
 |---|---|
-| 🧪 [Cenários de teste](docs/CENARIOS_DE_TESTE.md) | 31 cenários, tipos de teste, resultados (63 testes) e contribuição para a qualidade |
+| 🧪 [Cenários de teste](docs/CENARIOS_DE_TESTE.md) | 33 cenários, tipos de teste, resultados (77 testes) e contribuição para a qualidade |
 | 🗺️ [Roteiro da apresentação](docs/ROTEIRO_PROJETO.md) | Apresentação seguindo o guia: testes, CI e observabilidade |
 | 📄 [Trabalho escrito](docs/TRABALHO_ESCRITO.md) ([Word](docs/TRABALHO_ESCRITO.docx) · [PDF](docs/TRABALHO_ESCRITO.pdf)) | Fundamentação, desenvolvimento, resultados, simulação de incidente e DevSecOps |
 | 🎤 [Roteiro do seminário](docs/ROTEIRO_SEMINARIO.md) | Falas por slide, demonstração ao vivo e banco de perguntas e respostas |
@@ -91,6 +91,7 @@ A interface é **deliberadamente simples** — apenas números e texto — para 
 - [x] **Validação de entradas** — campos obrigatórios validados com mensagens claras de erro
 - [x] **IDs únicos** — cada medicamento recebe um identificador incremental e permanente
 - [x] **Lembretes de horário** — status 🔴 atrasado / 🟡 próximo (30 min) / 🟢 em dia para cada remédio
+- [x] **Confirmação de dose** — botão "✅ Tomei" em cada horário; a dose fica 🔴 atrasada até ser confirmada
 - [x] **Busca por nome** — filtra a lista de medicamentos (sem diferenciar maiúsculas/minúsculas)
 - [x] **Informativo do remédio** — campos opcionais "para que serve" e "contraindicações"
 - [x] **Busca de farmácia por CEP** — integração com a API pública ViaCEP
@@ -257,7 +258,7 @@ Você verá o menu interativo:
 
 ## 🧪 Testes Automatizados
 
-O projeto possui **63 testes** organizados nas categorias abaixo:
+O projeto possui **77 testes** organizados nas categorias abaixo:
 
 | Categoria | Descrição | Exemplo |
 |---|---|---|
@@ -265,6 +266,7 @@ O projeto possui **63 testes** organizados nas categorias abaixo:
 | **Entrada Inválida** | Dados incorretos devem ser rejeitados | Nome vazio, dosagem vazia, lista de horários vazia |
 | **Casos Limite** | Situações de borda | Storage vazio, 50 medicamentos, reutilização de ID |
 | **Lembretes** | Cálculo do status de horário | Atrasado, próximo, em dia, horário inválido |
+| **Confirmação de dose** | Botão "Tomei" | Registrar, não duplicar, desfazer, atrasado até confirmar |
 | **Informativo** | Campos opcionais do remédio | Salvar e recarregar "para que serve" |
 | **CEP (ViaCEP)** | API externa simulada (mock) | Sucesso, CEP inexistente, erro 500, timeout |
 | **Telemetria** | Métricas, logs e traces | Contadores, `trace_id` nos logs, logs sem dados de saúde |
@@ -287,7 +289,7 @@ pytest tests/ --cov=src --cov-report=term-missing -v
 tests/test_medcontrol.py::TestCaminhoFeliz::test_adicionar_medicamento_retorna_objeto_correto PASSED
 tests/test_medcontrol.py::TestCaminhoFeliz::test_listar_todos_retorna_lista_com_medicamentos  PASSED
 ...
-========================= 63 passed in 0.42s ============================
+========================= 77 passed in 0.42s ============================
 ```
 
 ---
