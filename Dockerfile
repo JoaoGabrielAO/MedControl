@@ -1,5 +1,5 @@
 # Imagem oficial e enxuta do Python
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 # Boas práticas: sem arquivos .pyc e logs sem buffer (aparecem na hora no "docker logs")
 ENV PYTHONDONTWRITEBYTECODE=1 \
